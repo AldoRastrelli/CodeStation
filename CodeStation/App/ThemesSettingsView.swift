@@ -6,6 +6,7 @@ struct ThemesSettingsView: View {
         static let sectionSpacing: CGFloat = 18
         static let swatchSpacing: CGFloat = 10
         static let pickerWidth: CGFloat = 280
+        static let sliderWidth: CGFloat = 200
     }
 
     @Bindable var viewModel: AppViewModel
@@ -29,9 +30,7 @@ struct ThemesSettingsView: View {
                     }
                 }
 
-                if viewModel.barStyle == .liquidGlass {
-                    glassOpacitySlider
-                }
+                opacitySlider
 
                 option(title: Strings.Themes.terminalBackgroundTitle) {
                     Picker(Strings.Themes.terminalBackgroundTitle, selection: terminalBackground) {
@@ -50,22 +49,19 @@ struct ThemesSettingsView: View {
         Binding(get: { viewModel.barStyle }, set: { viewModel.setBarStyle($0) })
     }
 
-    private var glassOpacity: Binding<Double> {
-        Binding(get: { viewModel.glassOpacity }, set: { viewModel.setGlassOpacity($0) })
+    private var barOpacity: Binding<Double> {
+        Binding(get: { viewModel.barOpacityPercent }, set: { viewModel.setBarOpacityPercent($0) })
     }
 
-    private var glassOpacitySlider: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(Strings.Themes.glassOpacityTitle)
-                .font(.headline)
-            HStack {
-                Slider(value: glassOpacity, in: BarStyle.glassOpacityRange)
-                    .frame(width: Constants.pickerWidth)
-                    .accessibilityLabel(Strings.Themes.glassOpacityTitle)
-                Text(Strings.Themes.glassOpacityValue(viewModel.glassOpacity))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
+    private var opacitySlider: some View {
+        HStack {
+            Text(Strings.Themes.opacityTitle)
+            Slider(value: barOpacity, in: BarStyle.opacityRange)
+                .frame(width: Constants.sliderWidth)
+                .accessibilityLabel(Strings.Themes.opacityTitle)
+            Text(Strings.Themes.opacityValue(viewModel.barOpacityPercent))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
     }
 

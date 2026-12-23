@@ -222,8 +222,8 @@ enum Strings {
         static let barStyleTitle = "Top bar and sidebar"
         static let liquidGlass = "Liquid glass"
         static let solid = "Solid"
-        static let glassOpacityTitle = "Liquid glass opacity"
-        static func glassOpacityValue(_ percent: Double) -> String { "\(Int(percent))%" }
+        static let opacityTitle = "Opacity"
+        static func opacityValue(_ percent: Double) -> String { "\(Int(percent))%" }
         static let terminalBackgroundTitle = "Terminal background"
         static let terminalLight = "Light"
         static let terminalDark = "Dark"

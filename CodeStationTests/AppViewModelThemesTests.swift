@@ -43,7 +43,7 @@ final class AppViewModelThemesTests: XCTestCase {
 
         XCTAssertNil(vm.themeID)
         XCTAssertEqual(vm.barStyle, .liquidGlass)
-        XCTAssertEqual(vm.glassOpacity, 60)
+        XCTAssertEqual(vm.glassOpacity, 40)
         XCTAssertEqual(vm.terminalBackgroundMode, .dark)
         XCTAssertEqual(vm.terminalPalette, .dark)
         XCTAssertTrue([AppTheme.light[0], AppTheme.dark[0]].contains(vm.theme))
@@ -72,7 +72,7 @@ final class AppViewModelThemesTests: XCTestCase {
         vm.setTheme(plum)
 
         XCTAssertEqual(vm.theme, plum)
-        XCTAssertEqual(vm.themeAppearance, ThemeAppearance(theme: plum, barStyle: .liquidGlass, glassOpacity: 60))
+        XCTAssertEqual(vm.themeAppearance, ThemeAppearance(theme: plum, barStyle: .liquidGlass, glassOpacity: 40))
     }
 
     func testSetBarStyleChangesTheAppearance() throws {
@@ -83,33 +83,90 @@ final class AppViewModelThemesTests: XCTestCase {
         XCTAssertEqual(vm.themeAppearance.barStyle, .solid)
     }
 
-    func testSetGlassOpacityChangesTheBars() throws {
+    func testSliderBelowTheTopSetsTheGlassOpacity() throws {
         let vm = try makeSUT()
 
-        vm.setGlassOpacity(25)
+        vm.setBarOpacityPercent(25)
 
-        XCTAssertEqual(vm.glassOpacity, 25)
+        XCTAssertEqual(vm.barStyle, .liquidGlass)
+        XCTAssertEqual(vm.barOpacityPercent, 25)
         XCTAssertEqual(vm.themeAppearance.barOpacity, 0.25)
     }
 
-    func testGlassOpacityOutsideTheSliderIsClamped() throws {
+    func testSliderAtTheTopPicksSolid() throws {
         let vm = try makeSUT()
 
-        vm.setGlassOpacity(2)
-        XCTAssertEqual(vm.glassOpacity, 10)
+        vm.setBarOpacityPercent(100)
 
-        vm.setGlassOpacity(400)
-        XCTAssertEqual(vm.glassOpacity, 100)
+        XCTAssertEqual(vm.barStyle, .solid)
+        XCTAssertEqual(vm.barOpacityPercent, 100)
+        XCTAssertEqual(vm.themeAppearance.barOpacity, 1)
+    }
+
+    func testMovingTheSliderOffTheTopGoesBackToLiquidGlass() throws {
+        let vm = try makeSUT(barStyle: "solid")
+
+        vm.setBarOpacityPercent(70)
+
+        XCTAssertEqual(vm.barStyle, .liquidGlass)
+        XCTAssertEqual(vm.barOpacityPercent, 70)
+    }
+
+    func testPickingSolidPutsTheSliderAtTheTop() throws {
+        let vm = try makeSUT()
+        vm.setBarOpacityPercent(30)
+
+        vm.setBarStyle(.solid)
+
+        XCTAssertEqual(vm.barOpacityPercent, 100)
+    }
+
+    func testPickingLiquidGlassStartsAtFortyPercent() throws {
+        let vm = try makeSUT(barStyle: "solid")
+
+        vm.setBarStyle(.liquidGlass)
+
+        XCTAssertEqual(vm.barOpacityPercent, 40)
+    }
+
+    func testPickingLiquidGlassRestoresTheLastOpacity() throws {
+        let vm = try makeSUT()
+        vm.setBarOpacityPercent(25)
+        vm.setBarOpacityPercent(100)
+        XCTAssertEqual(vm.barStyle, .solid)
+
+        vm.setBarStyle(.liquidGlass)
+
+        XCTAssertEqual(vm.barOpacityPercent, 25)
+    }
+
+    func testSliderOutsideItsRangeIsClamped() throws {
+        let vm = try makeSUT()
+
+        vm.setBarOpacityPercent(2)
+        XCTAssertEqual(vm.barOpacityPercent, 10)
+
+        vm.setBarOpacityPercent(400)
+        XCTAssertEqual(vm.barStyle, .solid)
     }
 
     func testGlassOpacityIsSavedAndRestored() throws {
         let vm = try makeSUT(glassOpacity: 35)
-        XCTAssertEqual(vm.glassOpacity, 35)
+        XCTAssertEqual(vm.barOpacityPercent, 35)
         XCTAssertEqual(vm.makeSnapshot().glassOpacity, 35)
     }
 
-    func testStoredGlassOpacityOutsideTheSliderIsClamped() throws {
-        XCTAssertEqual(try makeSUT(glassOpacity: 0).glassOpacity, 10)
+    func testLastGlassOpacitySurvivesWhileSolid() throws {
+        let vm = try makeSUT(barStyle: "solid", glassOpacity: 35)
+        XCTAssertEqual(vm.barOpacityPercent, 100)
+
+        vm.setBarStyle(.liquidGlass)
+
+        XCTAssertEqual(vm.barOpacityPercent, 35)
+    }
+
+    func testStoredOpacityThatIsNotGlassFallsBackToForty() throws {
+        XCTAssertEqual(try makeSUT(glassOpacity: 100).glassOpacity, 40)
     }
 
     func testTerminalFollowsTheThemeOnlyWhenAsked() throws {

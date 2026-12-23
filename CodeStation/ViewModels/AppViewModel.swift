@@ -524,16 +524,29 @@ class AppViewModel {
         scheduleSave()
     }
 
+    // Liquid glass comes back at the opacity the user last picked for it.
     func setBarStyle(_ style: BarStyle) {
         guard barStyle != style else { return }
         barStyle = style
         scheduleSave()
     }
 
-    func setGlassOpacity(_ percent: Double) {
-        let clamped = BarStyle.clampedGlassOpacity(percent)
-        guard glassOpacity != clamped else { return }
-        glassOpacity = clamped
+    /// What the opacity slider shows: solid sits at its top end.
+    var barOpacityPercent: Double {
+        barStyle == .solid ? BarStyle.solidOpacity : glassOpacity
+    }
+
+    // The slider and the style are one control: dragging to the top picks
+    // solid, anything below picks liquid glass.
+    func setBarOpacityPercent(_ percent: Double) {
+        let clamped = BarStyle.clampedOpacity(percent)
+        guard clamped != barOpacityPercent else { return }
+        if clamped >= BarStyle.solidOpacity {
+            barStyle = .solid
+        } else {
+            glassOpacity = clamped
+            barStyle = .liquidGlass
+        }
         scheduleSave()
     }
 
@@ -1005,7 +1018,7 @@ class AppViewModel {
         starColor = snapshot.starColor ?? AppColors.defaultStarColor
         themeID = snapshot.themeID
         barStyle = snapshot.barStyle.flatMap(BarStyle.init(rawValue:)) ?? .liquidGlass
-        glassOpacity = BarStyle.clampedGlassOpacity(snapshot.glassOpacity ?? BarStyle.defaultGlassOpacity)
+        glassOpacity = BarStyle.glassOpacity(stored: snapshot.glassOpacity)
         terminalBackgroundMode = snapshot.terminalBackground.flatMap(TerminalBackgroundMode.init(rawValue:)) ?? .dark
 
         // Pre-create board VMs with pending restores

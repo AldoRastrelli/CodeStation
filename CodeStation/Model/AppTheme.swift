@@ -43,17 +43,25 @@ enum BarStyle: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// How much of the theme color covers the blur, in percent. The user
-    /// picks it with a slider.
-    static let glassOpacityRange: ClosedRange<Double> = 10...100
-    static let defaultGlassOpacity: Double = 60
+    /// The opacity slider, in percent. Its top end is the solid style, so
+    /// glass itself stops one step below.
+    static let opacityRange: ClosedRange<Double> = 10...100
+    static let solidOpacity: Double = 100
+    static let defaultGlassOpacity: Double = 40
 
-    static func clampedGlassOpacity(_ percent: Double) -> Double {
-        min(max(percent.rounded(), glassOpacityRange.lowerBound), glassOpacityRange.upperBound)
+    static func clampedOpacity(_ percent: Double) -> Double {
+        min(max(percent.rounded(), opacityRange.lowerBound), opacityRange.upperBound)
+    }
+
+    /// A stored glass opacity, or the default when it is missing or not glass.
+    static func glassOpacity(stored percent: Double?) -> Double {
+        guard let percent else { return defaultGlassOpacity }
+        let clamped = clampedOpacity(percent)
+        return clamped < solidOpacity ? clamped : defaultGlassOpacity
     }
 
     func opacity(glassOpacity percent: Double) -> Double {
-        self == .liquidGlass ? Self.clampedGlassOpacity(percent) / 100 : 1
+        self == .liquidGlass ? Self.clampedOpacity(percent) / 100 : 1
     }
 
     var label: String {
