@@ -36,6 +36,7 @@
 		A10034 /* NotificationSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10034 /* NotificationSettings.swift */; };
 		A10035 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10035 /* NotificationService.swift */; };
 		A10036 /* SettingsPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10036 /* SettingsPopoverView.swift */; };
+		A10044 /* AccountsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10044 /* AccountsSettingsView.swift */; };
 		A10037 /* PromptButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10037 /* PromptButton.swift */; };
 		A10038 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10038 /* SettingsWindowController.swift */; };
 		A10022 /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10022 /* AppColors.swift */; };
@@ -119,6 +120,7 @@
 		B10034 /* NotificationSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettings.swift; sourceTree = "<group>"; };
 		B10035 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		B10036 /* SettingsPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPopoverView.swift; sourceTree = "<group>"; };
+		B10044 /* AccountsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountsSettingsView.swift; sourceTree = "<group>"; };
 		B10037 /* PromptButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptButton.swift; sourceTree = "<group>"; };
 		B10038 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		B10022 /* AppColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppColors.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 				B10002 /* ContentView.swift */,
 				B10017 /* BoardView.swift */,
 				B10036 /* SettingsPopoverView.swift */,
+				B10044 /* AccountsSettingsView.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -485,6 +488,7 @@
 				A10034 /* NotificationSettings.swift in Sources */,
 				A10035 /* NotificationService.swift in Sources */,
 				A10036 /* SettingsPopoverView.swift in Sources */,
+				A10044 /* AccountsSettingsView.swift in Sources */,
 				A10037 /* PromptButton.swift in Sources */,
 				A10038 /* SettingsWindowController.swift in Sources */,
 				A10060 /* TerminalPTY.swift in Sources */,

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 enum SettingsTab: String, CaseIterable, Identifiable {
     case notifications
     case customPrompts
+    case accounts
     case colorPreferences
     case keyboardShortcuts
     case backup
@@ -15,6 +16,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .notifications: return Strings.Notifications.sectionTitle
         case .customPrompts: return Strings.CustomPrompts.sectionTitle
+        case .accounts: return Strings.Settings.accounts
         case .colorPreferences: return Strings.Settings.colorPreferences
         case .keyboardShortcuts: return Strings.Settings.keyboardShortcuts
         case .backup: return Strings.Settings.backup
@@ -26,6 +28,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .notifications: return "bell.badge"
         case .customPrompts: return "text.bubble"
+        case .accounts: return Strings.Icons.account
         case .colorPreferences: return "paintpalette"
         case .keyboardShortcuts: return "keyboard"
         case .backup: return "arrow.up.arrow.down.circle"
@@ -77,6 +80,8 @@ struct SettingsWindowView: View {
                     } else {
                         customPromptsPane
                     }
+                case .accounts:
+                    AccountsSettingsView(viewModel: viewModel)
                 case .colorPreferences:
                     colorPreferencesPane
                 case .keyboardShortcuts:
@@ -633,7 +638,7 @@ struct SettingsWindowView: View {
 
             Button(Strings.Settings.reinstallHook) {
                 do {
-                    try HookManager.install()
+                    try viewModel.installHooks()
                     hookStatusMessage = Strings.Settings.hookReinstalled
                 } catch {
                     hookStatusMessage = Strings.Settings.hookReinstallFailed
