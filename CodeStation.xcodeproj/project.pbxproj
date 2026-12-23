@@ -20,10 +20,12 @@
 		A10012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10012 /* Assets.xcassets */; };
 		A10013 /* HookManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10013 /* HookManager.swift */; };
 		A10043 /* SessionAccountFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10043 /* SessionAccountFile.swift */; };
+		A10046 /* ThemeAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10046 /* ThemeAppearance.swift */; };
 		A10014 /* PersistenceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10014 /* PersistenceModels.swift */; };
 		A10015 /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10015 /* Environment.swift */; };
 		A10040 /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10040 /* Folder.swift */; };
 		A10041 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10041 /* Account.swift */; };
+		A10045 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10045 /* AppTheme.swift */; };
 		A10042 /* SidebarLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10042 /* SidebarLayout.swift */; };
 		A10017 /* BoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10017 /* BoardView.swift */; };
 		A10018 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10018 /* SidebarView.swift */; };
@@ -66,6 +68,7 @@
 		AT0012 /* TerminalSessionViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0012 /* TerminalSessionViewModelTests.swift */; };
 		AT0013 /* AppViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0013 /* AppViewModelTests.swift */; };
 		AT0026 /* AppViewModelAccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0026 /* AppViewModelAccountsTests.swift */; };
+		AT0027 /* AppThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0027 /* AppThemeTests.swift */; };
 		AT0014 /* SettingsWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0014 /* SettingsWindowControllerTests.swift */; };
 		AT0015 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0015 /* NotificationServiceTests.swift */; };
 		AT0016 /* NotificationDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0016 /* NotificationDelegateTests.swift */; };
@@ -104,10 +107,12 @@
 		B10012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10013 /* HookManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookManager.swift; sourceTree = "<group>"; };
 		B10043 /* SessionAccountFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAccountFile.swift; sourceTree = "<group>"; };
+		B10046 /* ThemeAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeAppearance.swift; sourceTree = "<group>"; };
 		B10014 /* PersistenceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceModels.swift; sourceTree = "<group>"; };
 		B10015 /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Environment.swift; sourceTree = "<group>"; };
 		B10040 /* Folder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folder.swift; sourceTree = "<group>"; };
 		B10041 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
+		B10045 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		B10042 /* SidebarLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarLayout.swift; sourceTree = "<group>"; };
 		B10017 /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardView.swift; sourceTree = "<group>"; };
 		B10018 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
@@ -149,6 +154,7 @@
 		BT0012 /* TerminalSessionViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionViewModelTests.swift; sourceTree = "<group>"; };
 		BT0013 /* AppViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModelTests.swift; sourceTree = "<group>"; };
 		BT0026 /* AppViewModelAccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModelAccountsTests.swift; sourceTree = "<group>"; };
+		BT0027 /* AppThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppThemeTests.swift; sourceTree = "<group>"; };
 		BT0014 /* SettingsWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowControllerTests.swift; sourceTree = "<group>"; };
 		BT0015 /* NotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationServiceTests.swift; sourceTree = "<group>"; };
 		BT0016 /* NotificationDelegateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDelegateTests.swift; sourceTree = "<group>"; };
@@ -250,6 +256,7 @@
 				B10015 /* Environment.swift */,
 				B10040 /* Folder.swift */,
 				B10041 /* Account.swift */,
+				B10045 /* AppTheme.swift */,
 				B10042 /* SidebarLayout.swift */,
 				B10034 /* NotificationSettings.swift */,
 				B10037 /* PromptButton.swift */,
@@ -263,6 +270,7 @@
 				B10011 /* ShellUtils.swift */,
 				B10013 /* HookManager.swift */,
 				B10043 /* SessionAccountFile.swift */,
+				B10046 /* ThemeAppearance.swift */,
 				B10021 /* Strings.swift */,
 				B10038 /* SettingsWindowController.swift */,
 				B10022 /* AppColors.swift */,
@@ -341,6 +349,7 @@
 				BT0012 /* TerminalSessionViewModelTests.swift */,
 				BT0013 /* AppViewModelTests.swift */,
 				BT0026 /* AppViewModelAccountsTests.swift */,
+				BT0027 /* AppThemeTests.swift */,
 				BT0014 /* SettingsWindowControllerTests.swift */,
 				BT0015 /* NotificationServiceTests.swift */,
 				BT0016 /* NotificationDelegateTests.swift */,
@@ -472,10 +481,12 @@
 				A10011 /* ShellUtils.swift in Sources */,
 				A10013 /* HookManager.swift in Sources */,
 				A10043 /* SessionAccountFile.swift in Sources */,
+				A10046 /* ThemeAppearance.swift in Sources */,
 				A10014 /* PersistenceModels.swift in Sources */,
 				A10015 /* Environment.swift in Sources */,
 				A10040 /* Folder.swift in Sources */,
 				A10041 /* Account.swift in Sources */,
+				A10045 /* AppTheme.swift in Sources */,
 				A10042 /* SidebarLayout.swift in Sources */,
 				A10017 /* BoardView.swift in Sources */,
 				A10018 /* SidebarView.swift in Sources */,
@@ -519,6 +530,7 @@
 				AT0012 /* TerminalSessionViewModelTests.swift in Sources */,
 				AT0013 /* AppViewModelTests.swift in Sources */,
 				AT0026 /* AppViewModelAccountsTests.swift in Sources */,
+				AT0027 /* AppThemeTests.swift in Sources */,
 				AT0014 /* SettingsWindowControllerTests.swift in Sources */,
 				AT0015 /* NotificationServiceTests.swift in Sources */,
 				AT0016 /* NotificationDelegateTests.swift in Sources */,

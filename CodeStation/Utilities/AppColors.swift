@@ -27,4 +27,19 @@ enum AppColors {
         default: return fallback
         }
     }
+
+    static func rgb(hex: String) -> (red: Double, green: Double, blue: Double)? {
+        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
+        return (
+            Double((value >> 16) & 0xFF) / 255,
+            Double((value >> 8) & 0xFF) / 255,
+            Double(value & 0xFF) / 255
+        )
+    }
+
+    static func color(hex: String, default fallback: Color = .gray) -> Color {
+        guard let rgb = rgb(hex: hex) else { return fallback }
+        return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
 }

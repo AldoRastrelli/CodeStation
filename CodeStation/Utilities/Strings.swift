@@ -157,6 +157,7 @@ enum Strings {
         static let colorPreferences = "Color Preferences"
         static let backup = "Backup"
         static let accounts = "Accounts"
+        static let themes = "Themes"
         static let help = "Help"
         static let helpMessage = "If you're getting a \"UserPromptSubmit operation blocked by hook\" message, it might mean your .claude folder or files got corrupted. You need to reinstall the CodeStation Hook."
         static let reinstallHook = "Reinstall Hook"
@@ -201,6 +202,23 @@ enum Strings {
         static let starSectionTitle = "Environment Star Color"
         static let starDescription = "Choose the color used for the star icon on starred environments in the sidebar."
         static let previewName = "Starred environment"
+    }
+
+    // MARK: - Themes
+    enum Themes {
+        static let sectionTitle = "Themes"
+        static let lightSection = "Light"
+        static let darkSection = "Dark"
+        static let barStyleTitle = "Top bar and sidebar"
+        static let liquidGlass = "Liquid glass"
+        static let solid = "Solid"
+        static let terminalBackgroundTitle = "Terminal background"
+        static let terminalLight = "Light"
+        static let terminalDark = "Dark"
+        static let terminalUseTheme = "Use theme's"
+        static let icon = "circle.lefthalf.filled"
+        static let systemDarkDefaultsKey = "AppleInterfaceStyle"
+        static let systemDarkDefaultsValue = "Dark"
     }
 
     // MARK: - Backup
