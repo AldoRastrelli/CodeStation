@@ -2,8 +2,8 @@ import XCTest
 @testable import CodeStation
 
 // Exercises AppViewModel's backup export/import. importBackup persists to the
-// real save file, so the on-disk store is preserved and restored around each
-// test to avoid disturbing the developer's actual configuration.
+// save file the whole test run shares, so the on-disk store is preserved and
+// restored around each test to keep the imported data out of other tests.
 final class SettingsBackupTests: XCTestCase {
 
     private var savedStoreData: Data?

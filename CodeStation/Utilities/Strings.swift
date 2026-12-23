@@ -101,6 +101,8 @@ enum Strings {
     enum Persistence {
         static let appSupportDir = "CodeStation"
         static let filename = "environments.json"
+        static let testRunEnvVar = "XCTestConfigurationFilePath"
+        static let testStoreDirPrefix = "CodeStationTestStore-"
         static let saveFailed = "EnvironmentStore: save failed:"
         static let loadFailed = "EnvironmentStore: load failed:"
     }

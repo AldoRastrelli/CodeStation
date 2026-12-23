@@ -2,11 +2,22 @@ import Foundation
 
 enum PersistenceService {
     static let saveURL: URL = {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent(Strings.Persistence.appSupportDir)
+        let dir = storeDirectory(environment: ProcessInfo.processInfo.environment)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent(Strings.Persistence.filename)
     }()
+
+    // A test run launches the app and builds view models that save on a timer
+    // and on quit. Pointed at the real store, they overwrite the developer's
+    // own environments, so a test run gets a store of its own.
+    static func storeDirectory(environment: [String: String]) -> URL {
+        if environment[Strings.Persistence.testRunEnvVar] != nil {
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(Strings.Persistence.testStoreDirPrefix)\(ProcessInfo.processInfo.processIdentifier)")
+        }
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return appSupport.appendingPathComponent(Strings.Persistence.appSupportDir)
+    }
 
     static func save(snapshot: StoreSnapshot) {
         do {

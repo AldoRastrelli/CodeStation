@@ -177,4 +177,23 @@ final class PersistenceServiceTests: XCTestCase {
         XCTAssertEqual(loaded?.environments.count, 2)
         XCTAssertEqual(loaded?.fontSize, 16.0)
     }
+
+    // MARK: - Store location
+
+    func testAppKeepsItsStoreInApplicationSupport() {
+        let directory = PersistenceService.storeDirectory(environment: ["PATH": "/usr/bin"])
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        XCTAssertEqual(directory.path, appSupport.appendingPathComponent("CodeStation").path)
+    }
+
+    func testTestRunGetsItsOwnStore() {
+        let directory = PersistenceService.storeDirectory(environment: ["XCTestConfigurationFilePath": "/tmp/x.xctestconfiguration"])
+        XCTAssertTrue(directory.path.hasPrefix(FileManager.default.temporaryDirectory.path))
+        XCTAssertTrue(directory.lastPathComponent.hasPrefix("CodeStationTestStore-"))
+    }
+
+    func testThisTestRunDoesNotUseTheRealStore() {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        XCTAssertFalse(PersistenceService.saveURL.path.hasPrefix(appSupport.path))
+    }
 }

@@ -1,26 +1,19 @@
 import XCTest
 @testable import CodeStation
 
-// AppViewModel loads and saves the real store, so the on-disk store is
-// preserved around each test and every test starts from an emptied view model.
+// Other tests leave environments in the store the test run shares, so every
+// test here starts from an emptied view model.
 final class AppViewModelAccountsTests: XCTestCase {
 
-    private var savedStoreData: Data?
     private var workDirectory: URL!
 
     override func setUp() {
         super.setUp()
-        savedStoreData = try? Data(contentsOf: PersistenceService.saveURL)
         workDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("codestation-accounts-tests-\(UUID().uuidString)")
     }
 
     override func tearDown() {
-        if let savedStoreData {
-            try? savedStoreData.write(to: PersistenceService.saveURL)
-        } else {
-            try? FileManager.default.removeItem(at: PersistenceService.saveURL)
-        }
         try? FileManager.default.removeItem(at: workDirectory)
         super.tearDown()
     }
