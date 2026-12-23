@@ -8,8 +8,17 @@ enum HookManager {
         static let filePermissions: Int = 0o755
     }
 
-    static let hookScriptPath = NSHomeDirectory() + "\(Constants.claudeDir)/\(Constants.hookScriptName)"
-    static let settingsPath = NSHomeDirectory() + "\(Constants.claudeDir)/\(Constants.settingsName)"
+    static let defaultClaudeDirectory = NSHomeDirectory() + Constants.claudeDir
+    static let hookScriptPath = scriptPath(in: defaultClaudeDirectory)
+    static let settingsPath = settingsFilePath(in: defaultClaudeDirectory)
+
+    static func scriptPath(in claudeDirectory: String) -> String {
+        "\(claudeDirectory)/\(Constants.hookScriptName)"
+    }
+
+    static func settingsFilePath(in claudeDirectory: String) -> String {
+        "\(claudeDirectory)/\(Constants.settingsName)"
+    }
     static let stateDirectory = Strings.Hooks.stateDirectory
     static let hookMarker = Strings.Hooks.hookMarker
 
@@ -59,7 +68,11 @@ enum HookManager {
     """
 
     static var isInstalled: Bool {
-        guard let hooks = readHooksFromSettings() else { return false }
+        hasHooksInstalled(in: defaultClaudeDirectory)
+    }
+
+    static func hasHooksInstalled(in claudeDirectory: String) -> Bool {
+        guard let hooks = readHooksFromSettings(in: claudeDirectory) else { return false }
         for event in hookEvents {
             if let entries = hooks[event] as? [[String: Any]] {
                 if entries.contains(where: { entryContainsMarker($0) }) {
@@ -70,14 +83,16 @@ enum HookManager {
         return false
     }
 
-    static func install() throws {
-        let claudeDir = NSHomeDirectory() + Constants.claudeDir
-        try FileManager.default.createDirectory(atPath: claudeDir, withIntermediateDirectories: true)
+    // Each Claude config folder reads its own settings.json, so every account
+    // needs the hooks installed in its own folder to report terminal status.
+    static func install(in claudeDirectory: String = defaultClaudeDirectory) throws {
+        let hookScriptPath = scriptPath(in: claudeDirectory)
+        try FileManager.default.createDirectory(atPath: claudeDirectory, withIntermediateDirectories: true)
         try hookScript.write(toFile: hookScriptPath, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: Constants.filePermissions], ofItemAtPath: hookScriptPath)
         try FileManager.default.createDirectory(atPath: stateDirectory, withIntermediateDirectories: true)
 
-        var settings = readSettings() ?? [:]
+        var settings = readSettings(in: claudeDirectory) ?? [:]
         var hooks = settings[Strings.Hooks.settingsKey] as? [String: Any] ?? [:]
 
         for event in hookEvents {
@@ -87,7 +102,7 @@ enum HookManager {
                 Strings.Hooks.hooksKey: [
                     [
                         Strings.Hooks.typeKey: Strings.Hooks.commandType,
-                        "command": "python3 \(hookScriptPath) \(event)"
+                        "command": "python3 \(shellQuoted(hookScriptPath)) \(event)"
                     ]
                 ]
             ])
@@ -95,7 +110,7 @@ enum HookManager {
         }
 
         settings[Strings.Hooks.settingsKey] = hooks
-        try writeSettings(settings)
+        try writeSettings(settings, in: claudeDirectory)
     }
 
     // MARK: - State file reading
@@ -111,6 +126,8 @@ enum HookManager {
         // Only a genuine end-of-turn maps to a "done" notification. Other events
         // that resolve to .ready (SessionStart, ConfigChange, PostCompact) must
         // not, or compaction and config writes would notify as completions.
+        var endsClaudeSession: Bool { event == "SessionEnd" }
+
         var isCompletion: Bool {
             switch event {
             case "Stop", "StopFailure", "TaskCompleted":
@@ -175,19 +192,25 @@ enum HookManager {
         return false
     }
 
-    private static func readSettings() -> [String: Any]? {
-        guard FileManager.default.fileExists(atPath: settingsPath),
-              let data = try? Data(contentsOf: URL(fileURLWithPath: settingsPath)),
+    private static func shellQuoted(_ path: String) -> String {
+        guard path.contains(" ") else { return path }
+        return "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    private static func readSettings(in claudeDirectory: String) -> [String: Any]? {
+        let path = settingsFilePath(in: claudeDirectory)
+        guard FileManager.default.fileExists(atPath: path),
+              let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return json
     }
 
-    private static func readHooksFromSettings() -> [String: Any]? {
-        readSettings()?[Strings.Hooks.settingsKey] as? [String: Any]
+    private static func readHooksFromSettings(in claudeDirectory: String) -> [String: Any]? {
+        readSettings(in: claudeDirectory)?[Strings.Hooks.settingsKey] as? [String: Any]
     }
 
-    private static func writeSettings(_ settings: [String: Any]) throws {
+    private static func writeSettings(_ settings: [String: Any], in claudeDirectory: String) throws {
         let data = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys])
-        try data.write(to: URL(fileURLWithPath: settingsPath))
+        try data.write(to: URL(fileURLWithPath: settingsFilePath(in: claudeDirectory)))
     }
 }

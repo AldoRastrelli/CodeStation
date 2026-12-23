@@ -186,4 +186,80 @@ final class HookManagerTests: XCTestCase {
     func testStateDirectoryMatchesStrings() {
         XCTAssertEqual(HookManager.stateDirectory, Strings.Hooks.stateDirectory)
     }
+
+    // MARK: - Install per config folder
+
+    private func makeConfigDirectory(named name: String = "claude-config") throws -> String {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("codestation-hook-tests-\(UUID().uuidString)")
+            .appendingPathComponent(name)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        return url.path
+    }
+
+    private func hookCommands(in claudeDirectory: String, event: String) throws -> [String] {
+        let data = try Data(contentsOf: URL(fileURLWithPath: HookManager.settingsFilePath(in: claudeDirectory)))
+        let settings = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let hooks = try XCTUnwrap(settings["hooks"] as? [String: Any])
+        let entries = try XCTUnwrap(hooks[event] as? [[String: Any]])
+        return entries.flatMap { ($0["hooks"] as? [[String: Any]] ?? []).compactMap { $0["command"] as? String } }
+    }
+
+    func testPathsFollowTheConfigFolder() {
+        XCTAssertEqual(HookManager.scriptPath(in: "/tmp/acct"), "/tmp/acct/codestation_hook.py")
+        XCTAssertEqual(HookManager.settingsFilePath(in: "/tmp/acct"), "/tmp/acct/settings.json")
+        XCTAssertEqual(HookManager.hookScriptPath, HookManager.scriptPath(in: HookManager.defaultClaudeDirectory))
+        XCTAssertEqual(HookManager.settingsPath, HookManager.settingsFilePath(in: HookManager.defaultClaudeDirectory))
+    }
+
+    func testInstallCreatesTheFolderScriptAndHooks() throws {
+        let directory = try makeConfigDirectory()
+        XCTAssertFalse(HookManager.hasHooksInstalled(in: directory))
+
+        try HookManager.install(in: directory)
+
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: HookManager.scriptPath(in: directory)))
+        XCTAssertTrue(HookManager.hasHooksInstalled(in: directory))
+        for event in HookManager.hookEvents {
+            XCTAssertEqual(try hookCommands(in: directory, event: event), ["python3 \(directory)/codestation_hook.py \(event)"])
+        }
+    }
+
+    func testInstallTwiceDoesNotDuplicateHooks() throws {
+        let directory = try makeConfigDirectory()
+        try HookManager.install(in: directory)
+        try HookManager.install(in: directory)
+        XCTAssertEqual(try hookCommands(in: directory, event: "Stop").count, 1)
+    }
+
+    func testInstallKeepsExistingSettings() throws {
+        let directory = try makeConfigDirectory()
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        let existing: [String: Any] = [
+            "model": "opus",
+            "hooks": ["Stop": [["hooks": [["type": "command", "command": "say done"]]]]],
+        ]
+        try JSONSerialization.data(withJSONObject: existing)
+            .write(to: URL(fileURLWithPath: HookManager.settingsFilePath(in: directory)))
+
+        try HookManager.install(in: directory)
+
+        let data = try Data(contentsOf: URL(fileURLWithPath: HookManager.settingsFilePath(in: directory)))
+        let settings = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(settings["model"] as? String, "opus")
+        XCTAssertEqual(try hookCommands(in: directory, event: "Stop"), ["say done", "python3 \(directory)/codestation_hook.py Stop"])
+    }
+
+    func testInstallQuotesAConfigFolderWithSpaces() throws {
+        let directory = try makeConfigDirectory(named: "claude config")
+        try HookManager.install(in: directory)
+        XCTAssertEqual(try hookCommands(in: directory, event: "Stop"), ["python3 '\(directory)/codestation_hook.py' Stop"])
+    }
+
+    func testOnlySessionEndEndsTheClaudeSession() {
+        XCTAssertTrue(HookManager.HookState(event: "SessionEnd", timestamp: Date()).endsClaudeSession)
+        for event in ["SessionStart", "Stop", "TeammateIdle", "PreToolUse"] {
+            XCTAssertFalse(HookManager.HookState(event: event, timestamp: Date()).endsClaudeSession)
+        }
+    }
 }
