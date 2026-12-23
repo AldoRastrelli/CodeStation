@@ -85,6 +85,7 @@ final class AppThemeTests: XCTestCase {
     func testGlassBlursWhatIsBehindTheWindow() {
         let blur = BehindWindowBlur.makeBlurView()
         XCTAssertEqual(blur.blendingMode, .behindWindow)
+        XCTAssertEqual(blur.material, .hudWindow)
         XCTAssertEqual(blur.state, .active)
     }
 

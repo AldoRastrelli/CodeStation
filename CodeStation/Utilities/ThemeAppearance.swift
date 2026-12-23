@@ -46,7 +46,9 @@ struct BehindWindowBlur: NSViewRepresentable {
     static func makeBlurView() -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.blendingMode = .behindWindow
-        view.material = .underWindowBackground
+        // The window-background materials are close to opaque and read as
+        // flat gray. The HUD material is the see-through one.
+        view.material = .hudWindow
         // Stays glass when the window is not the active one.
         view.state = .active
         return view
