@@ -12,6 +12,7 @@ struct StoreSnapshot: Codable {
     var accounts: [AccountSnapshot]?
     var themeID: String?
     var barStyle: String?
+    var glassOpacity: Double?
     var terminalBackground: String?
 }
 

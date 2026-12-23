@@ -4,12 +4,14 @@ import SwiftUI
 struct ThemeAppearance: Equatable {
     var theme: AppTheme
     var barStyle: BarStyle
+    var glassOpacity: Double = BarStyle.defaultGlassOpacity
 
     var windowColor: Color { AppColors.color(hex: theme.window) }
     var headerColor: Color { AppColors.color(hex: theme.header) }
     var accentColor: Color { AppColors.color(hex: theme.accent) }
-    var barColor: Color { AppColors.color(hex: theme.bar).opacity(barStyle.opacity) }
-    var sidebarColor: Color { AppColors.color(hex: theme.sidebar).opacity(barStyle.opacity) }
+    var barOpacity: Double { barStyle.opacity(glassOpacity: glassOpacity) }
+    var barColor: Color { AppColors.color(hex: theme.bar).opacity(barOpacity) }
+    var sidebarColor: Color { AppColors.color(hex: theme.sidebar).opacity(barOpacity) }
     var colorScheme: ColorScheme { theme.isDark ? .dark : .light }
 }
 

@@ -39,6 +39,7 @@ class AppViewModel {
     var starColor: String = AppColors.defaultStarColor
     private(set) var themeID: String?
     private(set) var barStyle: BarStyle = .liquidGlass
+    private(set) var glassOpacity: Double = BarStyle.defaultGlassOpacity
     private(set) var terminalBackgroundMode: TerminalBackgroundMode = .dark
     var skipCloseConfirmation: Bool = false
     var closeTerminalRequested = false
@@ -501,7 +502,7 @@ class AppViewModel {
     }
 
     var themeAppearance: ThemeAppearance {
-        ThemeAppearance(theme: theme, barStyle: barStyle)
+        ThemeAppearance(theme: theme, barStyle: barStyle, glassOpacity: glassOpacity)
     }
 
     var terminalPalette: TerminalPalette {
@@ -526,6 +527,13 @@ class AppViewModel {
     func setBarStyle(_ style: BarStyle) {
         guard barStyle != style else { return }
         barStyle = style
+        scheduleSave()
+    }
+
+    func setGlassOpacity(_ percent: Double) {
+        let clamped = BarStyle.clampedGlassOpacity(percent)
+        guard glassOpacity != clamped else { return }
+        glassOpacity = clamped
         scheduleSave()
     }
 
@@ -928,6 +936,7 @@ class AppViewModel {
             },
             themeID: themeID,
             barStyle: barStyle.rawValue,
+            glassOpacity: glassOpacity,
             terminalBackground: terminalBackgroundMode.rawValue
         )
     }
@@ -996,6 +1005,7 @@ class AppViewModel {
         starColor = snapshot.starColor ?? AppColors.defaultStarColor
         themeID = snapshot.themeID
         barStyle = snapshot.barStyle.flatMap(BarStyle.init(rawValue:)) ?? .liquidGlass
+        glassOpacity = BarStyle.clampedGlassOpacity(snapshot.glassOpacity ?? BarStyle.defaultGlassOpacity)
         terminalBackgroundMode = snapshot.terminalBackground.flatMap(TerminalBackgroundMode.init(rawValue:)) ?? .dark
 
         // Pre-create board VMs with pending restores

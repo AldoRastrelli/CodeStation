@@ -21,11 +21,12 @@ final class AppViewModelThemesTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeSUT(themeID: String? = nil, barStyle: String? = nil, terminalBackground: String? = nil) throws -> AppViewModel {
+    private func makeSUT(themeID: String? = nil, barStyle: String? = nil, terminalBackground: String? = nil, glassOpacity: Double? = nil) throws -> AppViewModel {
         let vm = AppViewModel()
         var snapshot = vm.makeSnapshot()
         snapshot.themeID = themeID
         snapshot.barStyle = barStyle
+        snapshot.glassOpacity = glassOpacity
         snapshot.terminalBackground = terminalBackground
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("codestation-themes-\(UUID().uuidString).json")
@@ -42,6 +43,7 @@ final class AppViewModelThemesTests: XCTestCase {
 
         XCTAssertNil(vm.themeID)
         XCTAssertEqual(vm.barStyle, .liquidGlass)
+        XCTAssertEqual(vm.glassOpacity, 60)
         XCTAssertEqual(vm.terminalBackgroundMode, .dark)
         XCTAssertEqual(vm.terminalPalette, .dark)
         XCTAssertTrue([AppTheme.light[0], AppTheme.dark[0]].contains(vm.theme))
@@ -70,7 +72,7 @@ final class AppViewModelThemesTests: XCTestCase {
         vm.setTheme(plum)
 
         XCTAssertEqual(vm.theme, plum)
-        XCTAssertEqual(vm.themeAppearance, ThemeAppearance(theme: plum, barStyle: .liquidGlass))
+        XCTAssertEqual(vm.themeAppearance, ThemeAppearance(theme: plum, barStyle: .liquidGlass, glassOpacity: 60))
     }
 
     func testSetBarStyleChangesTheAppearance() throws {
@@ -79,6 +81,35 @@ final class AppViewModelThemesTests: XCTestCase {
         vm.setBarStyle(.solid)
 
         XCTAssertEqual(vm.themeAppearance.barStyle, .solid)
+    }
+
+    func testSetGlassOpacityChangesTheBars() throws {
+        let vm = try makeSUT()
+
+        vm.setGlassOpacity(25)
+
+        XCTAssertEqual(vm.glassOpacity, 25)
+        XCTAssertEqual(vm.themeAppearance.barOpacity, 0.25)
+    }
+
+    func testGlassOpacityOutsideTheSliderIsClamped() throws {
+        let vm = try makeSUT()
+
+        vm.setGlassOpacity(2)
+        XCTAssertEqual(vm.glassOpacity, 10)
+
+        vm.setGlassOpacity(400)
+        XCTAssertEqual(vm.glassOpacity, 100)
+    }
+
+    func testGlassOpacityIsSavedAndRestored() throws {
+        let vm = try makeSUT(glassOpacity: 35)
+        XCTAssertEqual(vm.glassOpacity, 35)
+        XCTAssertEqual(vm.makeSnapshot().glassOpacity, 35)
+    }
+
+    func testStoredGlassOpacityOutsideTheSliderIsClamped() throws {
+        XCTAssertEqual(try makeSUT(glassOpacity: 0).glassOpacity, 10)
     }
 
     func testTerminalFollowsTheThemeOnlyWhenAsked() throws {

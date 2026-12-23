@@ -29,6 +29,10 @@ struct ThemesSettingsView: View {
                     }
                 }
 
+                if viewModel.barStyle == .liquidGlass {
+                    glassOpacitySlider
+                }
+
                 option(title: Strings.Themes.terminalBackgroundTitle) {
                     Picker(Strings.Themes.terminalBackgroundTitle, selection: terminalBackground) {
                         ForEach(TerminalBackgroundMode.allCases) { mode in
@@ -44,6 +48,25 @@ struct ThemesSettingsView: View {
 
     private var barStyle: Binding<BarStyle> {
         Binding(get: { viewModel.barStyle }, set: { viewModel.setBarStyle($0) })
+    }
+
+    private var glassOpacity: Binding<Double> {
+        Binding(get: { viewModel.glassOpacity }, set: { viewModel.setGlassOpacity($0) })
+    }
+
+    private var glassOpacitySlider: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(Strings.Themes.glassOpacityTitle)
+                .font(.headline)
+            HStack {
+                Slider(value: glassOpacity, in: BarStyle.glassOpacityRange)
+                    .frame(width: Constants.pickerWidth)
+                    .accessibilityLabel(Strings.Themes.glassOpacityTitle)
+                Text(Strings.Themes.glassOpacityValue(viewModel.glassOpacity))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var terminalBackground: Binding<TerminalBackgroundMode> {

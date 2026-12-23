@@ -43,13 +43,17 @@ enum BarStyle: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    // How much of the theme color covers the blur. The product cap is 85%;
-    // at the cap only 15% of the blur shows, which reads as solid, so glass
-    // sits lower.
-    static let maxGlassOpacity = 0.85
+    /// How much of the theme color covers the blur, in percent. The user
+    /// picks it with a slider.
+    static let glassOpacityRange: ClosedRange<Double> = 10...100
+    static let defaultGlassOpacity: Double = 60
 
-    var opacity: Double {
-        self == .liquidGlass ? 0.6 : 1
+    static func clampedGlassOpacity(_ percent: Double) -> Double {
+        min(max(percent.rounded(), glassOpacityRange.lowerBound), glassOpacityRange.upperBound)
+    }
+
+    func opacity(glassOpacity percent: Double) -> Double {
+        self == .liquidGlass ? Self.clampedGlassOpacity(percent) / 100 : 1
     }
 
     var label: String {
