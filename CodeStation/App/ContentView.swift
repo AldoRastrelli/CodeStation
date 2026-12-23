@@ -13,6 +13,8 @@ struct ContentView: View {
     }
 
     @Bindable var viewModel: AppViewModel
+    // The app's own Environment model hides SwiftUI's property wrapper.
+    @SwiftUI.Environment(\.colorScheme) private var systemColorScheme
     @State private var showCloseTerminalConfirmation = false
     @State private var dontShowAgain = false
 
@@ -24,37 +26,63 @@ struct ContentView: View {
     }
 
     var body: some View {
+        let appearance = viewModel.themeAppearance
+        return themedContent(appearance)
+            .environment(\.themeAppearance, appearance)
+            .tint(appearance.accentColor)
+            .toolbarBackground(appearance.barColor, for: .windowToolbar)
+            .toolbarBackground(.visible, for: .windowToolbar)
+            .onChange(of: viewModel.themeID, initial: true) { _, themeID in
+                // The whole app follows the theme, so the settings window,
+                // menus and alerts match it too. No chosen theme means the
+                // system appearance stays in charge.
+                NSApp.appearance = themeID == nil ? nil : NSAppearance(named: viewModel.theme.isDark ? .darkAqua : .aqua)
+            }
+            .onChange(of: systemColorScheme) {
+                viewModel.applyTerminalPalette()
+            }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if viewModel.environments.isEmpty {
+            VStack(spacing: Constants.emptyStateSpacing) {
+                Image(systemName: Strings.Icons.grid)
+                    .font(.system(size: Constants.emptyIconSize))
+                    .foregroundStyle(.secondary)
+                Text(Strings.Environments.noEnvironments)
+                    .font(.system(size: Constants.emptyTextSize))
+                    .foregroundStyle(.secondary)
+                Button(Strings.Environments.createEnvironment) {
+                    viewModel.addEnvironment()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if viewModel.selectedEnvironment == nil {
+            VStack(spacing: Constants.emptyStateSpacing) {
+                Text(Strings.Environments.selectEnvironment)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            EnvironmentBoardsStack(
+                environments: viewModel.environments,
+                selectedEnvironmentID: viewModel.selectedEnvironmentID,
+                boardViewModel: { viewModel.boardViewModel(for: $0) },
+                onRename: { env, newName in viewModel.renameEnvironment(env, to: newName) }
+            )
+        }
+    }
+
+    private func themedContent(_ appearance: ThemeAppearance) -> some View {
         NavigationSplitView {
             SidebarView(viewModel: viewModel)
+                .scrollContentBackground(.hidden)
+                .background(appearance.sidebarColor)
                 .navigationSplitViewColumnWidth(min: Constants.sidebarMinWidth, ideal: Constants.sidebarIdealWidth, max: Constants.sidebarMaxWidth)
         } detail: {
-            if viewModel.environments.isEmpty {
-                VStack(spacing: Constants.emptyStateSpacing) {
-                    Image(systemName: Strings.Icons.grid)
-                        .font(.system(size: Constants.emptyIconSize))
-                        .foregroundStyle(.secondary)
-                    Text(Strings.Environments.noEnvironments)
-                        .font(.system(size: Constants.emptyTextSize))
-                        .foregroundStyle(.secondary)
-                    Button(Strings.Environments.createEnvironment) {
-                        viewModel.addEnvironment()
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if viewModel.selectedEnvironment == nil {
-                VStack(spacing: Constants.emptyStateSpacing) {
-                    Text(Strings.Environments.selectEnvironment)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                EnvironmentBoardsStack(
-                    environments: viewModel.environments,
-                    selectedEnvironmentID: viewModel.selectedEnvironmentID,
-                    boardViewModel: { viewModel.boardViewModel(for: $0) },
-                    onRename: { env, newName in viewModel.renameEnvironment(env, to: newName) }
-                )
-            }
+            detail
+                .background(appearance.windowColor)
         }
         .toolbar {
             ToolbarItem(placement: .automatic) {

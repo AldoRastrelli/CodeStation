@@ -29,6 +29,8 @@ struct TerminalHeaderView: View {
     }
 
     @Bindable var viewModel: TerminalSessionViewModel
+    // The app's own Environment model hides SwiftUI's property wrapper.
+    @SwiftUI.Environment(\.themeAppearance) private var themeAppearance
     var terminalNumber: Int?
     var hasUnseenNotification: Bool = false
     var onClose: () -> Void
@@ -97,7 +99,7 @@ struct TerminalHeaderView: View {
             }
         }
         .background {
-            Color(nsColor: .controlBackgroundColor)
+            themeAppearance.headerColor
             if hasUnseenNotification {
                 notificationOverlayColor
                     .opacity(Constants.notificationOverlayOpacity)
