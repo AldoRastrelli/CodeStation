@@ -19,6 +19,7 @@
 		A10011 /* ShellUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10011 /* ShellUtils.swift */; };
 		A10012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10012 /* Assets.xcassets */; };
 		A10013 /* HookManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10013 /* HookManager.swift */; };
+		A10048 /* ClaudeAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10048 /* ClaudeAuth.swift */; };
 		A10043 /* SessionAccountFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10043 /* SessionAccountFile.swift */; };
 		A10014 /* PersistenceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10014 /* PersistenceModels.swift */; };
 		A10015 /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10015 /* Environment.swift */; };
@@ -52,6 +53,7 @@
 		AT0003 /* EnvironmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0003 /* EnvironmentTests.swift */; };
 		AT0020 /* FolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0020 /* FolderTests.swift */; };
 		AT0023 /* AccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0023 /* AccountTests.swift */; };
+		AT0029 /* ClaudeAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0029 /* ClaudeAuthTests.swift */; };
 		AT0021 /* SettingsBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0021 /* SettingsBackupTests.swift */; };
 		AT0004 /* NotificationSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0004 /* NotificationSettingsTests.swift */; };
 		AT0005 /* PromptButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0005 /* PromptButtonTests.swift */; };
@@ -103,6 +105,7 @@
 		B10011 /* ShellUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUtils.swift; sourceTree = "<group>"; };
 		B10012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10013 /* HookManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookManager.swift; sourceTree = "<group>"; };
+		B10048 /* ClaudeAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAuth.swift; sourceTree = "<group>"; };
 		B10043 /* SessionAccountFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAccountFile.swift; sourceTree = "<group>"; };
 		B10014 /* PersistenceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceModels.swift; sourceTree = "<group>"; };
 		B10015 /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Environment.swift; sourceTree = "<group>"; };
@@ -135,6 +138,7 @@
 		BT0003 /* EnvironmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentTests.swift; sourceTree = "<group>"; };
 		BT0020 /* FolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderTests.swift; sourceTree = "<group>"; };
 		BT0023 /* AccountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTests.swift; sourceTree = "<group>"; };
+		BT0029 /* ClaudeAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAuthTests.swift; sourceTree = "<group>"; };
 		BT0021 /* SettingsBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBackupTests.swift; sourceTree = "<group>"; };
 		BT0004 /* NotificationSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsTests.swift; sourceTree = "<group>"; };
 		BT0005 /* PromptButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptButtonTests.swift; sourceTree = "<group>"; };
@@ -262,6 +266,7 @@
 			children = (
 				B10011 /* ShellUtils.swift */,
 				B10013 /* HookManager.swift */,
+				B10048 /* ClaudeAuth.swift */,
 				B10043 /* SessionAccountFile.swift */,
 				B10021 /* Strings.swift */,
 				B10038 /* SettingsWindowController.swift */,
@@ -327,6 +332,7 @@
 				BT0003 /* EnvironmentTests.swift */,
 				BT0020 /* FolderTests.swift */,
 				BT0023 /* AccountTests.swift */,
+				BT0029 /* ClaudeAuthTests.swift */,
 				BT0021 /* SettingsBackupTests.swift */,
 				BT0004 /* NotificationSettingsTests.swift */,
 				BT0005 /* PromptButtonTests.swift */,
@@ -471,6 +477,7 @@
 				A10010 /* SessionStatus.swift in Sources */,
 				A10011 /* ShellUtils.swift in Sources */,
 				A10013 /* HookManager.swift in Sources */,
+				A10048 /* ClaudeAuth.swift in Sources */,
 				A10043 /* SessionAccountFile.swift in Sources */,
 				A10014 /* PersistenceModels.swift in Sources */,
 				A10015 /* Environment.swift in Sources */,
@@ -505,6 +512,7 @@
 				AT0003 /* EnvironmentTests.swift in Sources */,
 				AT0020 /* FolderTests.swift in Sources */,
 				AT0023 /* AccountTests.swift in Sources */,
+				AT0029 /* ClaudeAuthTests.swift in Sources */,
 				AT0021 /* SettingsBackupTests.swift in Sources */,
 				AT0004 /* NotificationSettingsTests.swift in Sources */,
 				AT0005 /* PromptButtonTests.swift in Sources */,

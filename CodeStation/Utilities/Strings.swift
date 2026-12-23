@@ -48,7 +48,16 @@ enum Strings {
         static let removeAccount = "Remove Account"
         static let defaultDirectoryCaption = "Your normal Claude login"
         static let directoryUnavailable = "Another account already uses this folder."
-        static let loginHint = "To log in, open a terminal in the account's group and run claude."
+        static let loginHint = "Log in opens your browser. Sign in there with the Claude account this group should use. If the browser is already signed in to another Claude account, sign out of claude.ai there first."
+        static let logIn = "Log in"
+        static let logInAgain = "Log in again"
+        static let cancelLogin = "Cancel"
+        static let loginWaiting = "Finish the login in your browser…"
+        static let checkingLogin = "Checking login…"
+        static let loginUnknown = "Could not check the login. Is Claude Code installed?"
+        static let notLoggedIn = "Not logged in"
+        static let loggedIn = "Logged in"
+        static let statusSeparator = " · "
         static let removeBlockedHint = "Exit Claude in this account's terminals to remove it."
         static let renameGroup = "Rename Group"
         static let moveToAccount = "Move to Account"
@@ -127,6 +136,7 @@ enum Strings {
         static let accountFilePrefix = "CODESTATION_ACCOUNT_FILE="
         static let accountAppliedPrefix = "CODESTATION_ACCOUNT_APPLIED="
         static let claudeConfigDirPrefix = "CLAUDE_CONFIG_DIR="
+        static let claudeConfigDirKey = "CLAUDE_CONFIG_DIR"
     }
 
     // MARK: - SF Symbols
