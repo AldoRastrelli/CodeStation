@@ -16,6 +16,13 @@ struct ContentView: View {
     @State private var showCloseTerminalConfirmation = false
     @State private var dontShowAgain = false
 
+    private var isMoveBlockedAlertPresented: Binding<Bool> {
+        Binding(
+            get: { viewModel.blockedMoveMessage != nil },
+            set: { if !$0 { viewModel.blockedMoveMessage = nil } }
+        )
+    }
+
     var body: some View {
         NavigationSplitView {
             SidebarView(viewModel: viewModel)
@@ -125,8 +132,13 @@ struct ContentView: View {
             }
             Button(Strings.Terminals.cancel, role: .cancel) {}
         }
+        .alert(Strings.Accounts.moveBlockedTitle, isPresented: isMoveBlockedAlertPresented) {
+            Button(Strings.Accounts.ok, role: .cancel) {}
+        } message: {
+            Text(viewModel.blockedMoveMessage ?? "")
+        }
         .onAppear {
-            try? HookManager.install()
+            try? viewModel.installHooks()
         }
     }
 }

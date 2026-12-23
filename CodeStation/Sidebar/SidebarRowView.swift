@@ -90,6 +90,9 @@ struct SidebarRowView: View {
                     viewModel.moveEnvironment(environment, toFolder: nil)
                 }
             }
+            MoveToAccountMenu(accounts: viewModel.otherAccounts(than: viewModel.account(for: environment))) { account in
+                viewModel.moveEnvironment(environment, toAccount: account)
+            }
             Divider()
             Button(Strings.Environments.delete, role: .destructive) {
                 DispatchQueue.main.async {
