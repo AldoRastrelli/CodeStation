@@ -27,6 +27,7 @@ class BoardViewModel {
     var getNotificationSettings: (() -> NotificationSettings?)?
     var getPromptButtons: (() -> [PromptButton])?
     var getAccountConfigDirectory: (() -> String?)?
+    var getTerminalPalette: (() -> TerminalPalette?)?
     var onAddPromptButton: ((PromptButton) -> Void)?
     var onUpdatePromptButton: ((PromptButton) -> Void)?
     var onDeletePromptButton: ((UUID) -> Void)?
@@ -62,6 +63,12 @@ class BoardViewModel {
 
     var hasRunningClaudeSession: Bool {
         sessions.contains { $0.isClaudeRunning }
+    }
+
+    func applyTerminalPalette() {
+        for sessionVM in sessionViewModels.values {
+            sessionVM.applyTerminalPalette()
+        }
     }
 
     func syncAccountFiles() {
@@ -254,6 +261,7 @@ class BoardViewModel {
         sessionVM.getNotificationSettings = getNotificationSettings
         sessionVM.getPromptButtons = getPromptButtons
         sessionVM.getAccountConfigDirectory = getAccountConfigDirectory
+        sessionVM.getTerminalPalette = getTerminalPalette
         sessionVM.onStateChanged = { [weak self] in
             self?.onStateChanged?()
         }

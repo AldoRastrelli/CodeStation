@@ -617,4 +617,20 @@ final class TerminalSessionViewModelTests: XCTestCase {
         vm.markProcessTerminated()
         XCTAssertFalse(vm.session.isClaudeRunning)
     }
+
+    // MARK: - Terminal theme
+
+    func testTerminalThemeScriptIsNilWithoutPalette() {
+        XCTAssertNil(makeSUT().terminalThemeScript)
+    }
+
+    func testTerminalThemeScriptCarriesThePalette() throws {
+        let vm = makeSUT()
+        vm.getTerminalPalette = { .light }
+
+        let script = try XCTUnwrap(vm.terminalThemeScript)
+
+        XCTAssertTrue(script.hasPrefix("window.setTheme({"))
+        XCTAssertTrue(script.contains("\"background\":\"#ffffff\""))
+    }
 }

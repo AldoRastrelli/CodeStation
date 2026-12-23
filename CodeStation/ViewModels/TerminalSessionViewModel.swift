@@ -28,6 +28,7 @@ class TerminalSessionViewModel {
     var getNotificationSettings: (() -> NotificationSettings?)?
     var getPromptButtons: (() -> [PromptButton])?
     var getAccountConfigDirectory: (() -> String?)?
+    var getTerminalPalette: (() -> TerminalPalette?)?
     var accountFileDirectory = SessionAccountFile.defaultDirectory
     var promptButtonsCollapsed: Bool = true
 
@@ -144,6 +145,15 @@ class TerminalSessionViewModel {
         window.makeFirstResponder(webView)
         // Give xterm.js DOM focus so it captures keyboard input.
         webView.evaluateJavaScript("term.focus()") { _, _ in }
+    }
+
+    var terminalThemeScript: String? {
+        getTerminalPalette?().map { "window.setTheme(\($0.javaScriptObject))" }
+    }
+
+    func applyTerminalPalette() {
+        guard let script = terminalThemeScript else { return }
+        webView?.evaluateJavaScript(script) { _, _ in }
     }
 
     func setFontSize(_ size: CGFloat) {

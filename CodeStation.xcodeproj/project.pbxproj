@@ -68,6 +68,7 @@
 		AT0012 /* TerminalSessionViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0012 /* TerminalSessionViewModelTests.swift */; };
 		AT0013 /* AppViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0013 /* AppViewModelTests.swift */; };
 		AT0026 /* AppViewModelAccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0026 /* AppViewModelAccountsTests.swift */; };
+		AT0028 /* AppViewModelThemesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0028 /* AppViewModelThemesTests.swift */; };
 		AT0027 /* AppThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0027 /* AppThemeTests.swift */; };
 		AT0014 /* SettingsWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0014 /* SettingsWindowControllerTests.swift */; };
 		AT0015 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0015 /* NotificationServiceTests.swift */; };
@@ -154,6 +155,7 @@
 		BT0012 /* TerminalSessionViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionViewModelTests.swift; sourceTree = "<group>"; };
 		BT0013 /* AppViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModelTests.swift; sourceTree = "<group>"; };
 		BT0026 /* AppViewModelAccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModelAccountsTests.swift; sourceTree = "<group>"; };
+		BT0028 /* AppViewModelThemesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModelThemesTests.swift; sourceTree = "<group>"; };
 		BT0027 /* AppThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppThemeTests.swift; sourceTree = "<group>"; };
 		BT0014 /* SettingsWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowControllerTests.swift; sourceTree = "<group>"; };
 		BT0015 /* NotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationServiceTests.swift; sourceTree = "<group>"; };
@@ -349,6 +351,7 @@
 				BT0012 /* TerminalSessionViewModelTests.swift */,
 				BT0013 /* AppViewModelTests.swift */,
 				BT0026 /* AppViewModelAccountsTests.swift */,
+				BT0028 /* AppViewModelThemesTests.swift */,
 				BT0027 /* AppThemeTests.swift */,
 				BT0014 /* SettingsWindowControllerTests.swift */,
 				BT0015 /* NotificationServiceTests.swift */,
@@ -530,6 +533,7 @@
 				AT0012 /* TerminalSessionViewModelTests.swift in Sources */,
 				AT0013 /* AppViewModelTests.swift in Sources */,
 				AT0026 /* AppViewModelAccountsTests.swift in Sources */,
+				AT0028 /* AppViewModelThemesTests.swift in Sources */,
 				AT0027 /* AppThemeTests.swift in Sources */,
 				AT0014 /* SettingsWindowControllerTests.swift in Sources */,
 				AT0015 /* NotificationServiceTests.swift in Sources */,

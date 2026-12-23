@@ -10,6 +10,9 @@ struct StoreSnapshot: Codable {
     var folders: [FolderSnapshot]?
     var starColor: String?
     var accounts: [AccountSnapshot]?
+    var themeID: String?
+    var barStyle: String?
+    var terminalBackground: String?
 }
 
 struct AccountSnapshot: Codable {

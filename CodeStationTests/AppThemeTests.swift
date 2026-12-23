@@ -130,4 +130,9 @@ final class AppThemeTests: XCTestCase {
         XCTAssertEqual(solid.barColor, AppColors.color(hex: theme.bar).opacity(1))
         XCTAssertEqual(solid.sidebarColor, AppColors.color(hex: theme.sidebar).opacity(1))
     }
+
+    func testTerminalPageCanBeRecolored() throws {
+        let url = try XCTUnwrap(Bundle(for: AppViewModel.self).url(forResource: "terminal", withExtension: "html"))
+        XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("window.setTheme = function"))
+    }
 }

@@ -98,6 +98,13 @@ window.setFontSize = function(size) {
     fitIfVisible();
 };
 
+// Called by Swift: recolor the terminal and the page behind it
+window.setTheme = function(theme) {
+    term.options.theme = theme;
+    document.documentElement.style.background = theme.background;
+    document.body.style.background = theme.background;
+};
+
 // Signal ready with initial dimensions
 window.webkit.messageHandlers.ready.postMessage({ cols: term.cols, rows: term.rows });
 </script>

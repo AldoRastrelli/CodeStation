@@ -143,6 +143,7 @@ struct TerminalSessionView: NSViewRepresentable {
                     let rows = dict["rows"] as? Int
                 else { return }
                 startProcess(cols: UInt16(cols), rows: UInt16(rows))
+                viewModel?.applyTerminalPalette()
                 // Apply per-terminal font size and give xterm.js DOM focus.
                 if let size = viewModel?.fontSize {
                     webView?.evaluateJavaScript("window.setFontSize(\(size))") { _, _ in }

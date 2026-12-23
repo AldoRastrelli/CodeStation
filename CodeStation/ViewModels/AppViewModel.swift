@@ -33,6 +33,9 @@ class AppViewModel {
     var notificationSettings = NotificationSettings()
     var promptButtons: [PromptButton] = []
     var starColor: String = AppColors.defaultStarColor
+    private(set) var themeID: String?
+    private(set) var barStyle: BarStyle = .liquidGlass
+    private(set) var terminalBackgroundMode: TerminalBackgroundMode = .dark
     var skipCloseConfirmation: Bool = false
     var closeTerminalRequested = false
     var isModalOpen = false
@@ -451,6 +454,54 @@ class AppViewModel {
         scheduleSave()
     }
 
+    // MARK: - Themes
+
+    var theme: AppTheme {
+        AppTheme.resolve(id: themeID, systemIsDark: Self.systemIsDark())
+    }
+
+    var themeAppearance: ThemeAppearance {
+        ThemeAppearance(theme: theme, barStyle: barStyle)
+    }
+
+    var terminalPalette: TerminalPalette {
+        TerminalPalette.palette(mode: terminalBackgroundMode, theme: theme)
+    }
+
+    // Read from the user defaults because the app's own appearance is forced
+    // to the theme's and no longer says what the system is set to.
+    static func systemIsDark(
+        interfaceStyle: String? = UserDefaults.standard.string(forKey: Strings.Themes.systemDarkDefaultsKey)
+    ) -> Bool {
+        interfaceStyle == Strings.Themes.systemDarkDefaultsValue
+    }
+
+    func setTheme(_ theme: AppTheme) {
+        guard themeID != theme.id else { return }
+        themeID = theme.id
+        applyTerminalPalette()
+        scheduleSave()
+    }
+
+    func setBarStyle(_ style: BarStyle) {
+        guard barStyle != style else { return }
+        barStyle = style
+        scheduleSave()
+    }
+
+    func setTerminalBackgroundMode(_ mode: TerminalBackgroundMode) {
+        guard terminalBackgroundMode != mode else { return }
+        terminalBackgroundMode = mode
+        applyTerminalPalette()
+        scheduleSave()
+    }
+
+    func applyTerminalPalette() {
+        for boardVM in boardViewModels.values {
+            boardVM.applyTerminalPalette()
+        }
+    }
+
     // MARK: - Custom Prompt Buttons
 
     func movePromptButton(id: UUID, before targetID: UUID?) {
@@ -614,6 +665,7 @@ class AppViewModel {
         boardVM.getAccountConfigDirectory = { [weak self] in
             self?.accountConfigDirectory(forEnvironmentID: environmentID)
         }
+        boardVM.getTerminalPalette = { [weak self] in self?.terminalPalette }
         boardVM.onAddPromptButton = { [weak self] button in
             self?.promptButtons.append(button)
             self?.scheduleSave()
@@ -833,7 +885,10 @@ class AppViewModel {
                     sortOrder: account.sortOrder,
                     isExpanded: account.isExpanded
                 )
-            }
+            },
+            themeID: themeID,
+            barStyle: barStyle.rawValue,
+            terminalBackground: terminalBackgroundMode.rawValue
         )
     }
 
@@ -899,6 +954,9 @@ class AppViewModel {
             skipCloseConfirmation = skip
         }
         starColor = snapshot.starColor ?? AppColors.defaultStarColor
+        themeID = snapshot.themeID
+        barStyle = snapshot.barStyle.flatMap(BarStyle.init(rawValue:)) ?? .liquidGlass
+        terminalBackgroundMode = snapshot.terminalBackground.flatMap(TerminalBackgroundMode.init(rawValue:)) ?? .dark
 
         // Pre-create board VMs with pending restores
         for envSnapshot in snapshot.environments {

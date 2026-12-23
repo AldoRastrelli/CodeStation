@@ -531,4 +531,11 @@ final class BoardViewModelTests: XCTestCase {
 
         XCTAssertEqual(try String(contentsOf: sessionVM.accountFileURL, encoding: .utf8), "/tmp/claude-b")
     }
+
+    func testSessionViewModelsReadTheBoardTerminalPalette() {
+        let vm = makeSUT()
+        vm.getTerminalPalette = { .light }
+        let session = vm.addSession()!
+        XCTAssertNotNil(vm.viewModel(for: session).terminalThemeScript)
+    }
 }
