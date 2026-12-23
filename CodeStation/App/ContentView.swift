@@ -61,8 +61,10 @@ struct ContentView: View {
                 Button {
                     SettingsWindowController.show(viewModel: viewModel)
                 } label: {
-                    Image(systemName: Strings.Icons.gear)
+                    Label(Strings.Settings.windowTitle, systemImage: Strings.Icons.account)
+                        .labelStyle(.titleAndIcon)
                 }
+                .help(Strings.Settings.windowTitle)
             }
         }
         .frame(minWidth: Constants.minWindowWidth, minHeight: Constants.minWindowHeight)

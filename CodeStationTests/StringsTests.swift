@@ -96,4 +96,15 @@ final class StringsTests: XCTestCase {
         XCTAssertFalse(Strings.Icons.grid.isEmpty)
         XCTAssertFalse(Strings.Icons.gear.isEmpty)
     }
+
+    // MARK: - Accounts
+
+    func testAccountMoveBlockedMessagesNameWhatIsBlocked() {
+        XCTAssertTrue(Strings.Accounts.environmentMoveBlocked("Casita").contains("\"Casita\""))
+        XCTAssertTrue(Strings.Accounts.folderMoveBlocked("Bots").contains("\"Bots\""))
+    }
+
+    func testSettingsButtonLeadsWithAccounts() {
+        XCTAssertEqual(Strings.Settings.windowTitle, "Accounts and Settings")
+    }
 }

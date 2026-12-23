@@ -147,7 +147,7 @@ enum Strings {
 
     // MARK: - Settings
     enum Settings {
-        static let windowTitle = "Settings"
+        static let windowTitle = "Accounts and Settings"
         static let windowID = "settings"
         static let notifyWhen = "Notify when"
         static let soundSection = "Sound"
