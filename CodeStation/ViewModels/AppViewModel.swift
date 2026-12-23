@@ -13,6 +13,7 @@ class AppViewModel {
 
     var environments: [Environment] = []
     var folders: [Folder] = []
+    private(set) var accounts: [Account] = [Account(name: Strings.Accounts.defaultName)]
     var selectedEnvironmentID: UUID? {
         didSet {
             // Leaving an environment defocuses its terminals so a terminal that
@@ -21,9 +22,14 @@ class AppViewModel {
             if let previousID = oldValue, previousID != selectedEnvironmentID {
                 boardViewModels[previousID]?.focusedSessionID = nil
             }
+            if oldValue != selectedEnvironmentID {
+                sidebarContainerSelection = nil
+            }
             markActiveTerminalSeen()
         }
     }
+    var sidebarContainerSelection: SidebarContainer?
+    var blockedMoveMessage: String?
     var notificationSettings = NotificationSettings()
     var promptButtons: [PromptButton] = []
     var starColor: String = AppColors.defaultStarColor
@@ -71,6 +77,8 @@ class AppViewModel {
     }
 
     func isVisibleInSidebar(_ env: Environment) -> Bool {
+        let account = account(for: env)
+        if account.showsGroup && !account.isExpanded { return false }
         guard let folderID = env.folderID else { return true }
         return folders.first { $0.id == folderID }?.isExpanded ?? true
     }
@@ -78,28 +86,217 @@ class AppViewModel {
     // The sidebar List keeps rendering a selected row detached at the bottom
     // once its folder collapses, so the selection handed to the List is
     // dropped while the selected environment is hidden. The environment
-    // itself stays selected so its board remains on screen.
+    // itself stays selected so its board remains on screen. A selected group
+    // or folder header takes over the highlight the same way.
     var sidebarSelectedEnvironmentID: UUID? {
         get {
-            guard let env = selectedEnvironment, isVisibleInSidebar(env) else { return nil }
+            guard sidebarContainerSelection == nil,
+                  let env = selectedEnvironment, isVisibleInSidebar(env) else { return nil }
             return env.id
         }
         set {
-            if newValue == nil, let env = selectedEnvironment, !isVisibleInSidebar(env) { return }
+            guard let newValue else {
+                if sidebarContainerSelection != nil { return }
+                if let env = selectedEnvironment, !isVisibleInSidebar(env) { return }
+                selectedEnvironmentID = nil
+                return
+            }
+            sidebarContainerSelection = nil
             selectedEnvironmentID = newValue
         }
     }
 
     // Flattened order of environments a user can step through, following the
-    // sidebar layout: each folder's environments (only when the folder is
-    // expanded) then the top-level environments.
+    // sidebar layout: per section, each folder's environments (only when the
+    // folder is expanded) then the top-level environments.
     var visibleEnvironmentsInOrder: [Environment] {
-        var result: [Environment] = []
-        for folder in sortedFolders where folder.isExpanded {
-            result.append(contentsOf: environments(in: folder))
+        sidebarSections.flatMap { section -> [Environment] in
+            if case .group(let id) = section, !account(withID: id).isExpanded { return [] }
+            let inFolders = folders(in: section).filter(\.isExpanded).flatMap { environments(in: $0) }
+            return inFolders + topLevelEnvironments(in: section)
         }
-        result.append(contentsOf: topLevelEnvironments)
-        return result
+    }
+
+    // MARK: - Accounts and sidebar sections
+
+    var sortedAccounts: [Account] {
+        accounts.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    var defaultAccount: Account {
+        accounts.first(where: \.isDefault) ?? accounts[0]
+    }
+
+    var groupedAccounts: [Account] {
+        sortedAccounts.filter(\.showsGroup)
+    }
+
+    // Accounts whose group is hidden share the ungrouped top of the sidebar,
+    // so a single account looks the same with or without its group.
+    var sidebarSections: [SidebarSection] {
+        [.ungrouped] + groupedAccounts.map { .group($0.id) }
+    }
+
+    func account(withID id: UUID?) -> Account {
+        accounts.first { $0.id == id } ?? defaultAccount
+    }
+
+    func account(for folder: Folder) -> Account {
+        account(withID: folder.accountID)
+    }
+
+    func account(for env: Environment) -> Account {
+        if let folder = folder(withID: env.folderID) {
+            return account(for: folder)
+        }
+        return account(withID: env.accountID)
+    }
+
+    func otherAccounts(than account: Account) -> [Account] {
+        sortedAccounts.filter { $0.id != account.id }
+    }
+
+    func folder(withID id: UUID?) -> Folder? {
+        guard let id else { return nil }
+        return folders.first { $0.id == id }
+    }
+
+    func section(for account: Account) -> SidebarSection {
+        account.showsGroup ? .group(account.id) : .ungrouped
+    }
+
+    func folders(in section: SidebarSection) -> [Folder] {
+        sortedFolders.filter { self.section(for: account(for: $0)) == section }
+    }
+
+    func topLevelEnvironments(in section: SidebarSection) -> [Environment] {
+        topLevelEnvironments.filter { self.section(for: account(for: $0)) == section }
+    }
+
+    func accountConfigDirectory(forEnvironmentID id: UUID) -> String? {
+        environment(withID: id).flatMap { account(for: $0).configDirectory }
+    }
+
+    func isAvailableConfigDirectory(_ path: String) -> Bool {
+        let directory = Account.normalizedConfigDirectory(path)
+        return !directory.isEmpty
+            && directory != HookManager.defaultClaudeDirectory
+            && !accounts.contains { $0.configDirectory == directory }
+    }
+
+    @discardableResult
+    func addAccount(name: String, configDirectory: String, showsGroup: Bool = true) -> Account? {
+        guard isAvailableConfigDirectory(configDirectory) else { return nil }
+        let directory = Account.normalizedConfigDirectory(configDirectory)
+        let account = Account(
+            name: name,
+            configDirectory: directory,
+            showsGroup: showsGroup,
+            sortOrder: (accounts.map(\.sortOrder).max() ?? -1) + 1
+        )
+        accounts.append(account)
+        try? HookManager.install(in: directory)
+        scheduleSave()
+        return account
+    }
+
+    func canRemoveAccount(_ account: Account) -> Bool {
+        !account.isDefault && !hasRunningClaudeSession(in: account)
+    }
+
+    // Removing an account keeps its folders and environments, handing them to
+    // the default login.
+    @discardableResult
+    func removeAccount(_ account: Account) -> Bool {
+        guard canRemoveAccount(account) else { return false }
+        let fallback = defaultAccount
+        let movedEnvironments = environments.filter { self.account(for: $0).id == account.id }
+        let movedFolders = folders.filter { self.account(for: $0).id == account.id }
+        for folder in movedFolders { folder.accountID = fallback.id }
+        for env in movedEnvironments { env.accountID = fallback.id }
+        accounts.removeAll { $0.id == account.id }
+        for env in movedEnvironments { boardViewModels[env.id]?.syncAccountFiles() }
+        if sidebarContainerSelection == .account(account.id) {
+            sidebarContainerSelection = nil
+        }
+        scheduleSave()
+        return true
+    }
+
+    func renameAccount(_ account: Account, to newName: String) {
+        account.name = newName
+        scheduleSave()
+    }
+
+    func setShowsGroup(_ account: Account, _ showsGroup: Bool) {
+        account.showsGroup = showsGroup
+        if !showsGroup, sidebarContainerSelection == .account(account.id) {
+            sidebarContainerSelection = nil
+        }
+        scheduleSave()
+    }
+
+    func setAccountExpanded(_ account: Account, expanded: Bool) {
+        account.isExpanded = expanded
+        scheduleSave()
+    }
+
+    func installHooks() throws {
+        for account in accounts {
+            try HookManager.install(in: account.configDirectory ?? HookManager.defaultClaudeDirectory)
+        }
+    }
+
+    func toggleContainerSelection(_ container: SidebarContainer) {
+        sidebarContainerSelection = sidebarContainerSelection == container ? nil : container
+    }
+
+    // New folders and environments land in the selected group or folder.
+    // With no header selected they stay in the account the user is working in.
+    private var creationTarget: (account: Account, folderID: UUID?) {
+        switch sidebarContainerSelection {
+        case .folder(let id):
+            if let folder = folder(withID: id) {
+                return (account(for: folder), folder.id)
+            }
+        case .account(let id):
+            if let account = accounts.first(where: { $0.id == id }) {
+                return (account, nil)
+            }
+        case nil:
+            break
+        }
+        return (selectedEnvironment.map { account(for: $0) } ?? defaultAccount, nil)
+    }
+
+    // MARK: - Running Claude sessions
+
+    func hasRunningClaudeSession(_ env: Environment) -> Bool {
+        boardViewModels[env.id]?.hasRunningClaudeSession ?? false
+    }
+
+    func hasRunningClaudeSession(in folder: Folder) -> Bool {
+        environments(in: folder).contains { hasRunningClaudeSession($0) }
+    }
+
+    func hasRunningClaudeSession(in account: Account) -> Bool {
+        environments.contains { self.account(for: $0).id == account.id && hasRunningClaudeSession($0) }
+    }
+
+    // A running Claude session keeps the login it started with, so its
+    // environment cannot switch account underneath it.
+    private func relocate(_ env: Environment, toFolder folderID: UUID?, account target: Account) -> Bool {
+        let accountChanges = account(for: env).id != target.id
+        if accountChanges && hasRunningClaudeSession(env) {
+            blockedMoveMessage = Strings.Accounts.environmentMoveBlocked(env.name)
+            return false
+        }
+        env.folderID = folderID
+        env.accountID = target.id
+        if accountChanges {
+            boardViewModels[env.id]?.syncAccountFiles()
+        }
+        return true
     }
 
     init() {
@@ -171,9 +368,15 @@ class AppViewModel {
 
     @discardableResult
     func addEnvironment(name: String? = nil) -> Environment {
+        let target = creationTarget
+        return addEnvironment(name: name, account: target.account, folderID: target.folderID)
+    }
+
+    @discardableResult
+    private func addEnvironment(name: String?, account: Account, folderID: UUID?) -> Environment {
         let nextOrder = (environments.map(\.sortOrder).max() ?? -1) + 1
         let envName = name ?? Strings.Environments.newName(environments.count + 1)
-        let env = Environment(name: envName, sortOrder: nextOrder)
+        let env = Environment(name: envName, sortOrder: nextOrder, folderID: folderID, accountID: account.id)
         environments.append(env)
         selectedEnvironmentID = env.id
         scheduleSave()
@@ -194,10 +397,11 @@ class AppViewModel {
     }
 
     // Reorders environments within a single container (a folder, or the
-    // top level when folderID is nil). sortOrder values stay unique per
-    // container, which is all the sidebar ordering relies on.
-    func moveEnvironment(from source: IndexSet, to destination: Int, inFolder folderID: UUID? = nil) {
-        var container = sortedEnvironments.filter { $0.folderID == folderID }
+    // top level of a sidebar section when folderID is nil). sortOrder values
+    // stay unique per container, which is all the sidebar ordering relies on.
+    func moveEnvironment(from source: IndexSet, to destination: Int, inFolder folderID: UUID? = nil, section: SidebarSection = .ungrouped) {
+        var container = folderID.map { id in sortedEnvironments.filter { $0.folderID == id } }
+            ?? topLevelEnvironments(in: section)
         container.move(fromOffsets: source, toOffset: destination)
         for (i, env) in container.enumerated() {
             env.sortOrder = i
@@ -205,12 +409,28 @@ class AppViewModel {
         scheduleSave()
     }
 
-    // Moves an environment into a folder (or out to the top level when
-    // folderID is nil), placing it at the end of the destination container.
-    func moveEnvironment(_ env: Environment, toFolder folderID: UUID?) {
-        guard env.folderID != folderID else { return }
-        env.folderID = folderID
-        let siblings = sortedEnvironments.filter { $0.folderID == folderID && $0.id != env.id }
+    // Moves an environment into a folder (or out to the top level of its own
+    // account when folderID is nil), placing it at the end of the destination
+    // container. Returns false when a running Claude session blocks the move.
+    @discardableResult
+    func moveEnvironment(_ env: Environment, toFolder folderID: UUID?) -> Bool {
+        guard env.folderID != folderID else { return true }
+        let target = folder(withID: folderID).map { account(for: $0) } ?? account(for: env)
+        guard relocate(env, toFolder: folderID, account: target) else { return false }
+        placeLast(env)
+        return true
+    }
+
+    @discardableResult
+    func moveEnvironment(_ env: Environment, toAccount target: Account) -> Bool {
+        guard env.folderID != nil || account(for: env).id != target.id else { return true }
+        guard relocate(env, toFolder: nil, account: target) else { return false }
+        placeLast(env)
+        return true
+    }
+
+    private func placeLast(_ env: Environment) {
+        let siblings = environments.filter { $0.folderID == env.folderID && $0.id != env.id }
         env.sortOrder = (siblings.map(\.sortOrder).max() ?? -1) + 1
         scheduleSave()
     }
@@ -260,19 +480,44 @@ class AppViewModel {
     func addFolder(name: String? = nil) -> Folder {
         let nextOrder = (folders.map(\.sortOrder).max() ?? -1) + 1
         let folderName = name ?? Strings.Environments.newFolderName(folders.count + 1)
-        let folder = Folder(name: folderName, sortOrder: nextOrder)
+        let folder = Folder(name: folderName, sortOrder: nextOrder, accountID: creationTarget.account.id)
         folders.append(folder)
         scheduleSave()
         return folder
     }
 
-    // Deleting a folder keeps its environments, moving them back to the top level.
+    // Deleting a folder keeps its environments, moving them back to the top
+    // level of the folder's account.
     func removeFolder(_ folder: Folder) {
+        let account = account(for: folder)
         for env in environments where env.folderID == folder.id {
+            env.accountID = account.id
             env.folderID = nil
         }
         folders.removeAll { $0.id == folder.id }
+        if sidebarContainerSelection == .folder(folder.id) {
+            sidebarContainerSelection = nil
+        }
         scheduleSave()
+    }
+
+    // Returns false when one of the folder's environments has a running
+    // Claude session, which would stay on the old account.
+    @discardableResult
+    func moveFolder(_ folder: Folder, toAccount target: Account) -> Bool {
+        guard account(for: folder).id != target.id else { return true }
+        if hasRunningClaudeSession(in: folder) {
+            blockedMoveMessage = Strings.Accounts.folderMoveBlocked(folder.name)
+            return false
+        }
+        folder.accountID = target.id
+        folder.sortOrder = (folders.filter { $0.id != folder.id }.map(\.sortOrder).max() ?? -1) + 1
+        for env in environments(in: folder) {
+            env.accountID = target.id
+            boardViewModels[env.id]?.syncAccountFiles()
+        }
+        scheduleSave()
+        return true
     }
 
     func renameFolder(_ folder: Folder, to newName: String) {
@@ -285,8 +530,8 @@ class AppViewModel {
         scheduleSave()
     }
 
-    func moveFolder(from source: IndexSet, to destination: Int) {
-        var sorted = sortedFolders
+    func moveFolder(from source: IndexSet, to destination: Int, in section: SidebarSection = .ungrouped) {
+        var sorted = folders(in: section)
         sorted.move(fromOffsets: source, toOffset: destination)
         for (i, folder) in sorted.enumerated() {
             folder.sortOrder = i
@@ -295,17 +540,26 @@ class AppViewModel {
     }
 
     // Reorders/moves an environment so it lands immediately before `target`,
-    // adopting the target's container. Used for row-to-row drops.
-    func moveEnvironment(_ dragged: Environment, before target: Environment) {
-        guard dragged.id != target.id else { return }
-        dragged.folderID = target.folderID
-        var container = sortedEnvironments.filter { $0.folderID == target.folderID && $0.id != dragged.id }
+    // adopting the target's container. Used for row-to-row drops. Reordering
+    // among top-level rows of one section keeps the dragged row's account, so
+    // the shared ungrouped list never switches a login by accident.
+    @discardableResult
+    func moveEnvironment(_ dragged: Environment, before target: Environment) -> Bool {
+        guard dragged.id != target.id else { return true }
+        let targetAccount = account(for: target)
+        let targetSection = section(for: targetAccount)
+        let staysInSection = target.folderID == nil && section(for: account(for: dragged)) == targetSection
+        let newAccount = staysInSection ? account(for: dragged) : targetAccount
+        guard relocate(dragged, toFolder: target.folderID, account: newAccount) else { return false }
+        var container = (target.folderID.map { id in sortedEnvironments.filter { $0.folderID == id } }
+            ?? topLevelEnvironments(in: targetSection)).filter { $0.id != dragged.id }
         let targetIndex = container.firstIndex { $0.id == target.id } ?? container.count
         container.insert(dragged, at: targetIndex)
         for (i, env) in container.enumerated() {
             env.sortOrder = i
         }
         scheduleSave()
+        return true
     }
 
     func environment(withID id: UUID) -> Environment? {
@@ -322,15 +576,19 @@ class AppViewModel {
     @discardableResult
     func handleEnvironmentDrop(_ items: [String], before target: Environment) -> Bool {
         guard let dragged = draggedEnvironment(from: items) else { return false }
-        moveEnvironment(dragged, before: target)
-        return true
+        return moveEnvironment(dragged, before: target)
     }
 
     @discardableResult
     func handleEnvironmentDrop(_ items: [String], toFolder folderID: UUID?) -> Bool {
         guard let dragged = draggedEnvironment(from: items) else { return false }
-        moveEnvironment(dragged, toFolder: folderID)
-        return true
+        return moveEnvironment(dragged, toFolder: folderID)
+    }
+
+    @discardableResult
+    func handleEnvironmentDrop(_ items: [String], toAccount account: Account) -> Bool {
+        guard let dragged = draggedEnvironment(from: items) else { return false }
+        return moveEnvironment(dragged, toAccount: account)
     }
 
     // MARK: - Board ViewModels
@@ -353,6 +611,9 @@ class AppViewModel {
         boardVM.isBoardActive = { [weak self] in NSApp.isActive && self?.selectedEnvironmentID == environmentID }
         boardVM.getNotificationSettings = { [weak self] in self?.notificationSettings }
         boardVM.getPromptButtons = { [weak self] in self?.promptButtons ?? [] }
+        boardVM.getAccountConfigDirectory = { [weak self] in
+            self?.accountConfigDirectory(forEnvironmentID: environmentID)
+        }
         boardVM.onAddPromptButton = { [weak self] button in
             self?.promptButtons.append(button)
             self?.scheduleSave()
@@ -393,7 +654,8 @@ class AppViewModel {
             // Max terminals reached — create new environment
             let currentEnv = environments.first { $0.id == envID }
             let baseName = currentEnv?.name ?? "Environment"
-            let newEnv = addEnvironment(name: baseName + ".2")
+            let account = currentEnv.map { account(for: $0) } ?? defaultAccount
+            let newEnv = addEnvironment(name: baseName + ".2", account: account, folderID: nil)
             let newBoardVM = boardViewModel(for: newEnv)
             let session = newBoardVM.addSession()
             if let session {
@@ -543,7 +805,8 @@ class AppViewModel {
                     columnProportions: (boardVM?.columnProportions ?? []).map { Double($0) },
                     rowProportion: Double(boardVM?.rowProportion ?? 0.5),
                     folderID: env.folderID,
-                    isStarred: env.isStarred
+                    isStarred: env.isStarred,
+                    accountID: env.accountID
                 )
             },
             selectedEnvironmentID: selectedEnvironmentID,
@@ -556,10 +819,21 @@ class AppViewModel {
                     id: folder.id,
                     name: folder.name,
                     sortOrder: folder.sortOrder,
-                    isExpanded: folder.isExpanded
+                    isExpanded: folder.isExpanded,
+                    accountID: folder.accountID
                 )
             },
-            starColor: starColor
+            starColor: starColor,
+            accounts: sortedAccounts.map { account in
+                AccountSnapshot(
+                    id: account.id,
+                    name: account.name,
+                    configDirectory: account.configDirectory,
+                    showsGroup: account.showsGroup,
+                    sortOrder: account.sortOrder,
+                    isExpanded: account.isExpanded
+                )
+            }
         )
     }
 
@@ -573,14 +847,29 @@ class AppViewModel {
     private func apply(snapshot: StoreSnapshot) {
         cleanupAllSessions()
         boardViewModels.removeAll()
+        sidebarContainerSelection = nil
 
+        accounts = (snapshot.accounts ?? []).map { accountSnapshot in
+            Account(
+                id: accountSnapshot.id,
+                name: accountSnapshot.name,
+                configDirectory: accountSnapshot.configDirectory,
+                showsGroup: accountSnapshot.showsGroup,
+                sortOrder: accountSnapshot.sortOrder,
+                isExpanded: accountSnapshot.isExpanded
+            )
+        }
+        if !accounts.contains(where: \.isDefault) {
+            accounts.insert(Account(name: Strings.Accounts.defaultName, sortOrder: -1), at: 0)
+        }
         environments = snapshot.environments.map { envSnapshot in
             Environment(
                 id: envSnapshot.id,
                 name: envSnapshot.name,
                 sortOrder: envSnapshot.sortOrder,
                 folderID: envSnapshot.folderID,
-                isStarred: envSnapshot.isStarred ?? false
+                isStarred: envSnapshot.isStarred ?? false,
+                accountID: envSnapshot.accountID
             )
         }
         folders = (snapshot.folders ?? []).map { folderSnapshot in
@@ -588,7 +877,8 @@ class AppViewModel {
                 id: folderSnapshot.id,
                 name: folderSnapshot.name,
                 sortOrder: folderSnapshot.sortOrder,
-                isExpanded: folderSnapshot.isExpanded
+                isExpanded: folderSnapshot.isExpanded,
+                accountID: folderSnapshot.accountID
             )
         }
         // Drop dangling folder references so an environment whose folder no
