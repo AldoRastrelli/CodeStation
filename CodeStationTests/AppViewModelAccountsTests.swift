@@ -707,4 +707,125 @@ final class AppViewModelAccountsTests: XCTestCase {
         XCTAssertEqual(vm.environment(withID: envID).map { vm.account(for: $0).isDefault }, true)
         XCTAssertEqual(vm.sidebarSections, [.ungrouped])
     }
+
+    // MARK: - Logins
+
+    private final class CommandLog {
+        var calls: [(command: String, configDirectory: String?)] = []
+    }
+
+    private func stubClaude(on vm: AppViewModel, status: String) -> CommandLog {
+        let log = CommandLog()
+        vm.runClaudeCommand = { command, configDirectory in
+            log.calls.append((command, configDirectory))
+            return ClaudeCommandResult(exitCode: 0, output: command == ClaudeAuth.statusCommand ? status : "")
+        }
+        return log
+    }
+
+    @MainActor
+    func testRefreshAuthStatusAsksClaudeWithTheAccountConfigFolder() async {
+        let vm = makeSUT()
+        let personal = addPersonal(to: vm)
+        let log = stubClaude(on: vm, status: #"{"loggedIn": true, "email": "ana@example.com", "subscriptionType": "pro"}"#)
+
+        await vm.refreshAuthStatus(for: personal)
+
+        XCTAssertEqual(log.calls.map(\.command), [ClaudeAuth.statusCommand])
+        XCTAssertEqual(log.calls.first?.configDirectory, configDirectory("personal"))
+        XCTAssertTrue(vm.isLoggedIn(personal))
+        XCTAssertEqual(vm.authStatusText(for: personal), "ana@example.com · Pro")
+    }
+
+    @MainActor
+    func testDefaultAccountStatusIsCheckedWithoutAConfigFolder() async {
+        let vm = makeSUT()
+        let log = stubClaude(on: vm, status: #"{"loggedIn": false}"#)
+
+        await vm.refreshAuthStatus(for: vm.defaultAccount)
+
+        XCTAssertNil(log.calls.first?.configDirectory)
+        XCTAssertFalse(vm.isLoggedIn(vm.defaultAccount))
+        XCTAssertEqual(vm.authStatusText(for: vm.defaultAccount), "Not logged in")
+    }
+
+    @MainActor
+    func testRefreshAuthStatusesChecksEveryAccount() async {
+        let vm = makeSUT()
+        addPersonal(to: vm)
+        let log = stubClaude(on: vm, status: #"{"loggedIn": false}"#)
+
+        await vm.refreshAuthStatuses()
+
+        XCTAssertEqual(log.calls.map(\.configDirectory), [nil, configDirectory("personal")])
+    }
+
+    func testStatusTextBeforeTheFirstCheck() {
+        let vm = makeSUT()
+        XCTAssertEqual(vm.authStatusText(for: vm.defaultAccount), "Checking login…")
+    }
+
+    @MainActor
+    func testUnreadableStatusSaysTheLoginCouldNotBeChecked() async {
+        let vm = makeSUT()
+        _ = stubClaude(on: vm, status: "zsh: command not found: claude")
+
+        await vm.refreshAuthStatus(for: vm.defaultAccount)
+
+        XCTAssertFalse(vm.isLoggedIn(vm.defaultAccount))
+        XCTAssertEqual(vm.authStatusText(for: vm.defaultAccount), "Could not check the login. Is Claude Code installed?")
+    }
+
+    @MainActor
+    func testLogInRunsTheLoginThenRefreshesTheStatus() async {
+        let vm = makeSUT()
+        let personal = addPersonal(to: vm)
+        let log = stubClaude(on: vm, status: #"{"loggedIn": true, "email": "ana@example.com"}"#)
+
+        await vm.logIn(to: personal)
+
+        XCTAssertEqual(log.calls.map(\.command), [ClaudeAuth.loginCommand, ClaudeAuth.statusCommand])
+        XCTAssertEqual(log.calls.map(\.configDirectory), [configDirectory("personal"), configDirectory("personal")])
+        XCTAssertTrue(vm.isLoggedIn(personal))
+        XCTAssertTrue(vm.accountsLoggingIn.isEmpty)
+    }
+
+    @MainActor
+    func testAccountShowsAsLoggingInWhileTheBrowserIsOpen() async {
+        let vm = makeSUT()
+        let personal = addPersonal(to: vm)
+        var observedWhileLoggingIn = false
+        var observedText = ""
+        vm.runClaudeCommand = { command, _ in
+            if command == ClaudeAuth.loginCommand {
+                observedWhileLoggingIn = vm.accountsLoggingIn.contains(personal.id)
+                observedText = vm.authStatusText(for: personal)
+            }
+            return ClaudeCommandResult(exitCode: 0, output: #"{"loggedIn": false}"#)
+        }
+
+        await vm.logIn(to: personal)
+
+        XCTAssertTrue(observedWhileLoggingIn)
+        XCTAssertEqual(observedText, "Finish the login in your browser…")
+        XCTAssertFalse(vm.accountsLoggingIn.contains(personal.id))
+    }
+
+    @MainActor
+    func testSecondLoginWhileOneIsOpenIsIgnored() async {
+        let vm = makeSUT()
+        let personal = addPersonal(to: vm)
+        var loginCount = 0
+        vm.runClaudeCommand = { command, _ in
+            if command == ClaudeAuth.loginCommand {
+                loginCount += 1
+                await vm.logIn(to: personal)
+            }
+            return ClaudeCommandResult(exitCode: 0, output: #"{"loggedIn": false}"#)
+        }
+
+        await vm.logIn(to: personal)
+
+        XCTAssertEqual(loginCount, 1)
+    }
 }

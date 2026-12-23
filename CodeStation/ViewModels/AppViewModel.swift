@@ -30,6 +30,10 @@ class AppViewModel {
     }
     var sidebarContainerSelection: SidebarContainer?
     var blockedMoveMessage: String?
+    private(set) var authStatuses: [UUID: ClaudeAuthStatus] = [:]
+    private(set) var accountsLoggingIn: Set<UUID> = []
+    private var checkedAuthAccountIDs: Set<UUID> = []
+    var runClaudeCommand: (_ command: String, _ configDirectory: String?) async -> ClaudeCommandResult = ClaudeAuth.run
     var notificationSettings = NotificationSettings()
     var promptButtons: [PromptButton] = []
     var starColor: String = AppColors.defaultStarColor
@@ -201,6 +205,42 @@ class AppViewModel {
         try? HookManager.install(in: directory)
         scheduleSave()
         return account
+    }
+
+    // MARK: - Account logins
+
+    /// Must be called on the main thread: it updates state the views observe.
+    @MainActor
+    func refreshAuthStatus(for account: Account) async {
+        let result = await runClaudeCommand(ClaudeAuth.statusCommand, account.configDirectory)
+        checkedAuthAccountIDs.insert(account.id)
+        authStatuses[account.id] = ClaudeAuth.parseStatus(result.output)
+    }
+
+    @MainActor
+    func refreshAuthStatuses() async {
+        for account in sortedAccounts {
+            await refreshAuthStatus(for: account)
+        }
+    }
+
+    @MainActor
+    func logIn(to account: Account) async {
+        guard !accountsLoggingIn.contains(account.id) else { return }
+        accountsLoggingIn.insert(account.id)
+        _ = await runClaudeCommand(ClaudeAuth.loginCommand, account.configDirectory)
+        accountsLoggingIn.remove(account.id)
+        await refreshAuthStatus(for: account)
+    }
+
+    func authStatusText(for account: Account) -> String {
+        if accountsLoggingIn.contains(account.id) { return Strings.Accounts.loginWaiting }
+        guard checkedAuthAccountIDs.contains(account.id) else { return Strings.Accounts.checkingLogin }
+        return authStatuses[account.id]?.summary ?? Strings.Accounts.loginUnknown
+    }
+
+    func isLoggedIn(_ account: Account) -> Bool {
+        authStatuses[account.id]?.loggedIn ?? false
     }
 
     func canRemoveAccount(_ account: Account) -> Bool {

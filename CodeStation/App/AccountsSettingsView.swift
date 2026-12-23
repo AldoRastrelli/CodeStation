@@ -53,6 +53,7 @@ struct AccountsSettingsView: View {
             .padding(Constants.contentPadding)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task { await viewModel.refreshAuthStatuses() }
     }
 
     private var addAccountForm: some View {
@@ -95,7 +96,8 @@ struct AccountsSettingsView: View {
     }
 
     private func addAccount() {
-        guard viewModel.addAccount(name: trimmedName, configDirectory: resolvedDirectory, showsGroup: newShowsGroup) != nil else { return }
+        guard let account = viewModel.addAccount(name: trimmedName, configDirectory: resolvedDirectory, showsGroup: newShowsGroup) else { return }
+        Task { await viewModel.refreshAuthStatus(for: account) }
         newName = ""
         newDirectory = ""
         newShowsGroup = true
@@ -120,6 +122,9 @@ private struct AccountRow: View {
     private enum Constants {
         static let spacing: CGFloat = 12
         static let captionSpacing: CGFloat = 2
+        static let statusSpacing: CGFloat = 6
+        static let statusDotSize: CGFloat = 7
+        static let statusTopPadding: CGFloat = 4
     }
 
     let account: Account
@@ -127,6 +132,43 @@ private struct AccountRow: View {
 
     @FocusState private var isNameFocused: Bool
     @State private var draftName = ""
+    @State private var loginTask: Task<Void, Never>?
+
+    private var isLoggingIn: Bool {
+        viewModel.accountsLoggingIn.contains(account.id)
+    }
+
+    private var loginStatus: some View {
+        HStack(spacing: Constants.statusSpacing) {
+            if isLoggingIn {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Circle()
+                    .fill(viewModel.isLoggedIn(account) ? Color.green : Color.gray)
+                    .frame(width: Constants.statusDotSize, height: Constants.statusDotSize)
+            }
+
+            Text(viewModel.authStatusText(for: account))
+                .font(.caption)
+                .lineLimit(1)
+                .truncationMode(.middle)
+
+            Spacer()
+
+            if isLoggingIn {
+                Button(Strings.Accounts.cancelLogin) {
+                    loginTask?.cancel()
+                }
+            } else {
+                Button(viewModel.isLoggedIn(account) ? Strings.Accounts.logInAgain : Strings.Accounts.logIn) {
+                    loginTask = Task { await viewModel.logIn(to: account) }
+                }
+            }
+        }
+        .controlSize(.small)
+        .padding(.top, Constants.statusTopPadding)
+    }
 
     private var showsGroup: Binding<Bool> {
         Binding(
@@ -155,6 +197,8 @@ private struct AccountRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+
+                loginStatus
             }
 
             Toggle(Strings.Accounts.showGroup, isOn: showsGroup)

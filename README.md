@@ -44,7 +44,8 @@ Organize your work into separate **environments**, each with its own set of up t
 Run different Claude accounts side by side, for example a work login and a personal one. Add an account in **Accounts and Settings > Accounts** and check **Show group**: the sidebar gets a group with the account's name, and every terminal created inside it starts `claude` with that login.
 
 - Select a group or a folder before creating a folder or an environment and it lands there.
-- The first time, run `claude` in a terminal of the new group and log in. Each account keeps its own Claude config folder (`~/.claude-<name>` by default), so it starts without your other account's settings, memory and history.
+- To log in, click **Log in** next to the account: your browser opens, and you sign in with the Claude account that group should use. If the browser is already signed in to another Claude account, sign out of claude.ai there first. The row then shows who is logged in. Running `claude` in a terminal of the group and logging in there works too.
+- Each account keeps its own Claude config folder (`~/.claude-<name>` by default), so it starts without your other account's settings, memory and history.
 - Move folders and environments between accounts from their context menu, or drag an environment onto a group. An environment with a Claude session running stays put until you exit Claude; after the move, the next `claude` uses the new account.
 - With a single account, **Show group** only decides whether the group header is visible.
 
