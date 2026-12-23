@@ -12,6 +12,7 @@ struct ThemeAppearance: Equatable {
     var barOpacity: Double { barStyle.opacity(glassOpacity: glassOpacity) }
     var barColor: Color { AppColors.color(hex: theme.bar).opacity(barOpacity) }
     var sidebarColor: Color { AppColors.color(hex: theme.sidebar).opacity(barOpacity) }
+    var isSeeThrough: Bool { barOpacity < 1 }
     var colorScheme: ColorScheme { theme.isDark ? .dark : .light }
 }
 
@@ -26,37 +27,41 @@ extension EnvironmentValues {
     }
 }
 
-/// The fill behind the top bar and the sidebar. Glass tints a blur of
-/// whatever is behind the window; solid covers it completely.
-struct ThemedBarBackground: View {
-    let color: Color
-    let barStyle: BarStyle
+/// Makes the window itself transparent, so the bars drawn with a
+/// translucent theme color show what is behind the window, unblurred.
+struct SeeThroughWindow: NSViewRepresentable {
+    let isSeeThrough: Bool
 
-    var body: some View {
-        ZStack {
-            if barStyle == .liquidGlass {
-                BehindWindowBlur()
-            }
-            color
-        }
+    static func configure(_ window: NSWindow, isSeeThrough: Bool) {
+        guard window.isOpaque == isSeeThrough else { return }
+        window.isOpaque = !isSeeThrough
+        window.backgroundColor = isSeeThrough ? .clear : .windowBackgroundColor
+        window.invalidateShadow()
     }
-}
 
-struct BehindWindowBlur: NSViewRepresentable {
-    static func makeBlurView() -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.blendingMode = .behindWindow
-        // The window-background materials are close to opaque and read as
-        // flat gray. The HUD material is the see-through one.
-        view.material = .hudWindow
-        // Stays glass when the window is not the active one.
-        view.state = .active
+    func makeNSView(context: Context) -> WindowView {
+        let view = WindowView()
+        view.isSeeThrough = isSeeThrough
         return view
     }
 
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        Self.makeBlurView()
+    func updateNSView(_ nsView: WindowView, context: Context) {
+        nsView.isSeeThrough = isSeeThrough
     }
 
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+    final class WindowView: NSView {
+        var isSeeThrough = false {
+            didSet { applyToWindow() }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            applyToWindow()
+        }
+
+        private func applyToWindow() {
+            guard let window else { return }
+            SeeThroughWindow.configure(window, isSeeThrough: isSeeThrough)
+        }
+    }
 }

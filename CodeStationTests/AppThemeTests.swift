@@ -82,11 +82,30 @@ final class AppThemeTests: XCTestCase {
         XCTAssertEqual(BarStyle.clampedGlassOpacity(42.4), 42)
     }
 
-    func testGlassBlursWhatIsBehindTheWindow() {
-        let blur = BehindWindowBlur.makeBlurView()
-        XCTAssertEqual(blur.blendingMode, .behindWindow)
-        XCTAssertEqual(blur.material, .hudWindow)
-        XCTAssertEqual(blur.state, .active)
+    func testGlassMakesTheWindowTransparent() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+
+        SeeThroughWindow.configure(window, isSeeThrough: true)
+
+        XCTAssertFalse(window.isOpaque)
+        XCTAssertEqual(window.backgroundColor, .clear)
+    }
+
+    func testSolidPutsTheWindowBackgroundBack() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+        SeeThroughWindow.configure(window, isSeeThrough: true)
+
+        SeeThroughWindow.configure(window, isSeeThrough: false)
+
+        XCTAssertTrue(window.isOpaque)
+        XCTAssertEqual(window.backgroundColor, .windowBackgroundColor)
+    }
+
+    func testOnlyTranslucentBarsNeedASeeThroughWindow() {
+        let theme = AppTheme.dark[0]
+        XCTAssertTrue(ThemeAppearance(theme: theme, barStyle: .liquidGlass, glassOpacity: 40).isSeeThrough)
+        XCTAssertFalse(ThemeAppearance(theme: theme, barStyle: .liquidGlass, glassOpacity: 100).isSeeThrough)
+        XCTAssertFalse(ThemeAppearance(theme: theme, barStyle: .solid, glassOpacity: 40).isSeeThrough)
     }
 
     func testSolidIsFullyOpaqueWhateverTheSlider() {

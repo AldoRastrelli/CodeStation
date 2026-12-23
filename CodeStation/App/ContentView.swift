@@ -31,8 +31,9 @@ struct ContentView: View {
             .environment(\.themeAppearance, appearance)
             .tint(appearance.accentColor)
             // The bar color is drawn under the toolbar by the detail column,
-            // so glass has the blur behind it instead of an opaque window.
+            // over a window that is transparent while the bars are glass.
             .toolbarBackground(.hidden, for: .windowToolbar)
+            .background(SeeThroughWindow(isSeeThrough: appearance.isSeeThrough))
             .onChange(of: viewModel.themeID, initial: true) { _, themeID in
                 // The whole app follows the theme, so the settings window,
                 // menus and alerts match it too. No chosen theme means the
@@ -80,16 +81,19 @@ struct ContentView: View {
             SidebarView(viewModel: viewModel)
                 .scrollContentBackground(.hidden)
                 .background {
-                    ThemedBarBackground(color: appearance.sidebarColor, barStyle: appearance.barStyle)
+                    appearance.sidebarColor
                         .ignoresSafeArea()
                 }
                 .navigationSplitViewColumnWidth(min: Constants.sidebarMinWidth, ideal: Constants.sidebarIdealWidth, max: Constants.sidebarMaxWidth)
         } detail: {
             detail
-                .background(appearance.windowColor, ignoresSafeAreaEdges: [.horizontal, .bottom])
+                // Not under the leading edge: on macOS 26 and later the sidebar
+                // floats over the detail column and would show this color
+                // instead of what is behind the window.
+                .background(appearance.windowColor, ignoresSafeAreaEdges: [.bottom, .trailing])
                 .background {
-                    ThemedBarBackground(color: appearance.barColor, barStyle: appearance.barStyle)
-                        .ignoresSafeArea(edges: .top)
+                    appearance.barColor
+                        .ignoresSafeArea(edges: [.top, .trailing])
                 }
         }
         .toolbar {
