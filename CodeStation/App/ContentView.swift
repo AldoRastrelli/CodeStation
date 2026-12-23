@@ -30,8 +30,9 @@ struct ContentView: View {
         return themedContent(appearance)
             .environment(\.themeAppearance, appearance)
             .tint(appearance.accentColor)
-            .toolbarBackground(appearance.barColor, for: .windowToolbar)
-            .toolbarBackground(.visible, for: .windowToolbar)
+            // The bar color is drawn under the toolbar by the detail column,
+            // so glass has the blur behind it instead of an opaque window.
+            .toolbarBackground(.hidden, for: .windowToolbar)
             .onChange(of: viewModel.themeID, initial: true) { _, themeID in
                 // The whole app follows the theme, so the settings window,
                 // menus and alerts match it too. No chosen theme means the
@@ -78,11 +79,18 @@ struct ContentView: View {
         NavigationSplitView {
             SidebarView(viewModel: viewModel)
                 .scrollContentBackground(.hidden)
-                .background(appearance.sidebarColor)
+                .background {
+                    ThemedBarBackground(color: appearance.sidebarColor, barStyle: appearance.barStyle)
+                        .ignoresSafeArea()
+                }
                 .navigationSplitViewColumnWidth(min: Constants.sidebarMinWidth, ideal: Constants.sidebarIdealWidth, max: Constants.sidebarMaxWidth)
         } detail: {
             detail
-                .background(appearance.windowColor)
+                .background(appearance.windowColor, ignoresSafeAreaEdges: [.horizontal, .bottom])
+                .background {
+                    ThemedBarBackground(color: appearance.barColor, barStyle: appearance.barStyle)
+                        .ignoresSafeArea(edges: .top)
+                }
         }
         .toolbar {
             ToolbarItem(placement: .automatic) {

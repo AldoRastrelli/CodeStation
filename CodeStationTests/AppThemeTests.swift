@@ -65,8 +65,20 @@ final class AppThemeTests: XCTestCase {
 
     // MARK: - Bar style
 
-    func testLiquidGlassIsEightyFivePercentOpaque() {
-        XCTAssertEqual(BarStyle.liquidGlass.opacity, 0.85)
+    func testLiquidGlassStaysUnderTheOpacityCap() {
+        XCTAssertEqual(BarStyle.maxGlassOpacity, 0.85)
+        XCTAssertLessThanOrEqual(BarStyle.liquidGlass.opacity, BarStyle.maxGlassOpacity)
+    }
+
+    func testLiquidGlassLetsAtLeastAThirdOfTheBlurThrough() {
+        XCTAssertLessThanOrEqual(BarStyle.liquidGlass.opacity, 2.0 / 3)
+        XCTAssertGreaterThanOrEqual(BarStyle.liquidGlass.opacity, 0.5)
+    }
+
+    func testGlassBlursWhatIsBehindTheWindow() {
+        let blur = BehindWindowBlur.makeBlurView()
+        XCTAssertEqual(blur.blendingMode, .behindWindow)
+        XCTAssertEqual(blur.state, .active)
     }
 
     func testSolidIsFullyOpaque() {
@@ -125,8 +137,8 @@ final class AppThemeTests: XCTestCase {
         let theme = AppTheme.dark[0]
         let glass = ThemeAppearance(theme: theme, barStyle: .liquidGlass)
         let solid = ThemeAppearance(theme: theme, barStyle: .solid)
-        XCTAssertEqual(glass.barColor, AppColors.color(hex: theme.bar).opacity(0.85))
-        XCTAssertEqual(glass.sidebarColor, AppColors.color(hex: theme.sidebar).opacity(0.85))
+        XCTAssertEqual(glass.barColor, AppColors.color(hex: theme.bar).opacity(BarStyle.liquidGlass.opacity))
+        XCTAssertEqual(glass.sidebarColor, AppColors.color(hex: theme.sidebar).opacity(BarStyle.liquidGlass.opacity))
         XCTAssertEqual(solid.barColor, AppColors.color(hex: theme.bar).opacity(1))
         XCTAssertEqual(solid.sidebarColor, AppColors.color(hex: theme.sidebar).opacity(1))
     }

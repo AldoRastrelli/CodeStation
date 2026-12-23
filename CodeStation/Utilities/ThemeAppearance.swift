@@ -23,3 +23,36 @@ extension EnvironmentValues {
         set { self[ThemeAppearanceKey.self] = newValue }
     }
 }
+
+/// The fill behind the top bar and the sidebar. Glass tints a blur of
+/// whatever is behind the window; solid covers it completely.
+struct ThemedBarBackground: View {
+    let color: Color
+    let barStyle: BarStyle
+
+    var body: some View {
+        ZStack {
+            if barStyle == .liquidGlass {
+                BehindWindowBlur()
+            }
+            color
+        }
+    }
+}
+
+struct BehindWindowBlur: NSViewRepresentable {
+    static func makeBlurView() -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.blendingMode = .behindWindow
+        view.material = .underWindowBackground
+        // Stays glass when the window is not the active one.
+        view.state = .active
+        return view
+    }
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        Self.makeBlurView()
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+}

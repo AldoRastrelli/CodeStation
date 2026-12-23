@@ -43,9 +43,13 @@ enum BarStyle: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    // Glass stops at 85% so the items on the bar stay readable.
+    // How much of the theme color covers the blur. The product cap is 85%;
+    // at the cap only 15% of the blur shows, which reads as solid, so glass
+    // sits lower.
+    static let maxGlassOpacity = 0.85
+
     var opacity: Double {
-        self == .liquidGlass ? 0.85 : 1
+        self == .liquidGlass ? 0.6 : 1
     }
 
     var label: String {
