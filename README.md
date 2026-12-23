@@ -50,6 +50,15 @@ Run different Claude accounts side by side, for example a work login and a perso
 
 Switching account without restarting the terminal needs zsh. In other shells a terminal keeps the account it started with.
 
+### Themes
+
+Pick one of 10 themes in **Accounts and Settings > Themes**: 5 light (Paper, Sand, Mint, Sky, Blossom) and 5 dark (Graphite, Midnight, Forest, Plum, Ember). The window, the sidebar, the top bar and the terminal headers all take the theme's colors.
+
+- **Top bar and sidebar**: *Liquid glass* (85% opaque, so what is behind shows through a little) or *Solid*.
+- **Terminal background**: *Light*, *Dark*, or *Use theme's*.
+
+Until you pick a theme, CodeStation follows the system's light or dark appearance.
+
 ### Custom Prompt Buttons
 
 Create reusable command buttons that appear on every terminal header. Define a title, pick a color, and set the prompt text — then tap the button to instantly send that command to the terminal. Buttons are saved across sessions and shared across all terminals. Expand or collapse the buttons bar independently on each terminal.
