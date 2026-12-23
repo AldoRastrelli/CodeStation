@@ -25,11 +25,11 @@ A macOS terminal multiplexer built with **SwiftUI** and **SwiftTerm**.
 
 CodeStation saves your setup automatically, so most updates keep everything in place. When you want to move to a newer build safely, or carry your setup to another Mac, use a settings backup:
 
-1. In CodeStation, open **Settings > Backup** and click **Export Settings Backup**. Save the `.json` file somewhere safe.
+1. In CodeStation, open **Accounts and Settings > Backup** and click **Export Settings Backup**. Save the `.json` file somewhere safe.
 2. Download the new release `.dmg` from the [Releases](../../releases) page and drag **CodeStation.app** into your Applications folder, replacing the old one.
-3. Open the new version, go to **Settings > Backup**, and click **Import Settings Backup**. Pick the file you exported.
+3. Open the new version, go to **Accounts and Settings > Backup**, and click **Import Settings Backup**. Pick the file you exported.
 
-Your environments, terminals (and their layout), folders, custom prompt buttons, and notification preferences are all restored.
+Your environments, terminals (and their layout), folders, accounts, custom prompt buttons, and notification preferences are all restored. Logins are not part of the backup; they stay in each account's Claude config folder.
 
 > Importing replaces the current configuration and closes any open terminals, so export first if you want to keep what you have.
 
@@ -38,6 +38,17 @@ Your environments, terminals (and their layout), folders, custom prompt buttons,
 ### Environments
 
 Organize your work into separate **environments**, each with its own set of up to **8 terminal sessions** displayed in a grid layout. Switch between environments from the sidebar to keep different projects or workflows isolated.
+
+### Accounts
+
+Run different Claude accounts side by side, for example a work login and a personal one. Add an account in **Accounts and Settings > Accounts** and check **Show group**: the sidebar gets a group with the account's name, and every terminal created inside it starts `claude` with that login.
+
+- Select a group or a folder before creating a folder or an environment and it lands there.
+- The first time, run `claude` in a terminal of the new group and log in. Each account keeps its own Claude config folder (`~/.claude-<name>` by default), so it starts without your other account's settings, memory and history.
+- Move folders and environments between accounts from their context menu, or drag an environment onto a group. An environment with a Claude session running stays put until you exit Claude; after the move, the next `claude` uses the new account.
+- With a single account, **Show group** only decides whether the group header is visible.
+
+Switching account without restarting the terminal needs zsh. In other shells a terminal keeps the account it started with.
 
 ### Custom Prompt Buttons
 
@@ -54,7 +65,7 @@ Stay on top of your AI agents and long-running tasks. CodeStation notifies you w
 
 The sidebar badge for each environment turns **red** when a terminal transitions from *cooking* to *ready* or *waiting*, so you can spot activity at a glance even while working in a different environment. The badge clears automatically when you switch to that environment.
 
-Configure notification sounds and toggle individual notification types from Settings.
+Configure notification sounds and toggle individual notification types from Accounts and Settings.
 
 <p align="center">
   <image src="assets/notifications.png" width="500" >
@@ -75,7 +86,7 @@ Drag the dividers between terminals to resize them. **Double-click** any divider
 
 ### Settings Backup
 
-Export your entire configuration to a single file from **Settings > Backup**, and import it later. A backup captures your environments, terminals (and their layout), folders, custom prompt buttons, and notification preferences. Use it to move between machines or to preserve your setup across reinstalls and updates.
+Export your entire configuration to a single file from **Accounts and Settings > Backup**, and import it later. A backup captures your environments, terminals (and their layout), folders, accounts, custom prompt buttons, and notification preferences. Use it to move between machines or to preserve your setup across reinstalls and updates.
 
 ### Keyboard Shortcuts
 
