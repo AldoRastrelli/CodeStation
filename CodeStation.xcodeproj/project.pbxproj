@@ -22,6 +22,7 @@
 		A10014 /* PersistenceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10014 /* PersistenceModels.swift */; };
 		A10015 /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10015 /* Environment.swift */; };
 		A10040 /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10040 /* Folder.swift */; };
+		A10041 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10041 /* Account.swift */; };
 		A10017 /* BoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10017 /* BoardView.swift */; };
 		A10018 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10018 /* SidebarView.swift */; };
 		A10019 /* SidebarRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10019 /* SidebarRowView.swift */; };
@@ -47,6 +48,7 @@
 		AT0002 /* TerminalSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0002 /* TerminalSessionTests.swift */; };
 		AT0003 /* EnvironmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0003 /* EnvironmentTests.swift */; };
 		AT0020 /* FolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0020 /* FolderTests.swift */; };
+		AT0023 /* AccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0023 /* AccountTests.swift */; };
 		AT0021 /* SettingsBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0021 /* SettingsBackupTests.swift */; };
 		AT0004 /* NotificationSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0004 /* NotificationSettingsTests.swift */; };
 		AT0005 /* PromptButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0005 /* PromptButtonTests.swift */; };
@@ -98,6 +100,7 @@
 		B10014 /* PersistenceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceModels.swift; sourceTree = "<group>"; };
 		B10015 /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Environment.swift; sourceTree = "<group>"; };
 		B10040 /* Folder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folder.swift; sourceTree = "<group>"; };
+		B10041 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		B10017 /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardView.swift; sourceTree = "<group>"; };
 		B10018 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		B10019 /* SidebarRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarRowView.swift; sourceTree = "<group>"; };
@@ -122,6 +125,7 @@
 		BT0002 /* TerminalSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionTests.swift; sourceTree = "<group>"; };
 		BT0003 /* EnvironmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentTests.swift; sourceTree = "<group>"; };
 		BT0020 /* FolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderTests.swift; sourceTree = "<group>"; };
+		BT0023 /* AccountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTests.swift; sourceTree = "<group>"; };
 		BT0021 /* SettingsBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBackupTests.swift; sourceTree = "<group>"; };
 		BT0004 /* NotificationSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsTests.swift; sourceTree = "<group>"; };
 		BT0005 /* PromptButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptButtonTests.swift; sourceTree = "<group>"; };
@@ -232,6 +236,7 @@
 				B10014 /* PersistenceModels.swift */,
 				B10015 /* Environment.swift */,
 				B10040 /* Folder.swift */,
+				B10041 /* Account.swift */,
 				B10034 /* NotificationSettings.swift */,
 				B10037 /* PromptButton.swift */,
 			);
@@ -306,6 +311,7 @@
 				BT0002 /* TerminalSessionTests.swift */,
 				BT0003 /* EnvironmentTests.swift */,
 				BT0020 /* FolderTests.swift */,
+				BT0023 /* AccountTests.swift */,
 				BT0021 /* SettingsBackupTests.swift */,
 				BT0004 /* NotificationSettingsTests.swift */,
 				BT0005 /* PromptButtonTests.swift */,
@@ -450,6 +456,7 @@
 				A10014 /* PersistenceModels.swift in Sources */,
 				A10015 /* Environment.swift in Sources */,
 				A10040 /* Folder.swift in Sources */,
+				A10041 /* Account.swift in Sources */,
 				A10017 /* BoardView.swift in Sources */,
 				A10018 /* SidebarView.swift in Sources */,
 				A10019 /* SidebarRowView.swift in Sources */,
@@ -476,6 +483,7 @@
 				AT0002 /* TerminalSessionTests.swift in Sources */,
 				AT0003 /* EnvironmentTests.swift in Sources */,
 				AT0020 /* FolderTests.swift in Sources */,
+				AT0023 /* AccountTests.swift in Sources */,
 				AT0021 /* SettingsBackupTests.swift in Sources */,
 				AT0004 /* NotificationSettingsTests.swift in Sources */,
 				AT0005 /* PromptButtonTests.swift in Sources */,

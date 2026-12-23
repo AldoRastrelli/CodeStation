@@ -9,6 +9,16 @@ struct StoreSnapshot: Codable {
     var skipCloseConfirmation: Bool?
     var folders: [FolderSnapshot]?
     var starColor: String?
+    var accounts: [AccountSnapshot]?
+}
+
+struct AccountSnapshot: Codable {
+    var id: UUID
+    var name: String
+    var configDirectory: String?
+    var showsGroup: Bool
+    var sortOrder: Int
+    var isExpanded: Bool
 }
 
 struct FolderSnapshot: Codable {
@@ -16,6 +26,7 @@ struct FolderSnapshot: Codable {
     var name: String
     var sortOrder: Int
     var isExpanded: Bool
+    var accountID: UUID? = nil
 }
 
 struct EnvironmentSnapshot: Codable {
@@ -27,6 +38,7 @@ struct EnvironmentSnapshot: Codable {
     var rowProportion: Double
     var folderID: UUID? = nil
     var isStarred: Bool? = nil
+    var accountID: UUID? = nil
 }
 
 struct SessionSnapshot: Codable {

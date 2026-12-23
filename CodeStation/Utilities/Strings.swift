@@ -34,6 +34,36 @@ enum Strings {
         static let add = "Add"
     }
 
+    // MARK: - Accounts
+    enum Accounts {
+        static let sectionTitle = "Accounts"
+        static let defaultName = "Default"
+        static let description = "Each account is a separate Claude login. Terminals in an account's group start Claude with that login."
+        static let showGroup = "Show group"
+        static let namePlaceholder = "Account name"
+        static let directoryPlaceholder = "Config folder"
+        static let chooseDirectory = "Choose…"
+        static let chooseDirectoryPanelTitle = "Choose the Claude Config Folder"
+        static let addAccount = "Add Account"
+        static let removeAccount = "Remove Account"
+        static let defaultDirectoryCaption = "Your normal Claude login"
+        static let directoryUnavailable = "Another account already uses this folder."
+        static let loginHint = "To log in, open a terminal in the account's group and run claude."
+        static let removeBlockedHint = "Exit Claude in this account's terminals to remove it."
+        static let renameGroup = "Rename Group"
+        static let moveToAccount = "Move to Account"
+        static let moveBlockedTitle = "Claude Is Still Running"
+        static func environmentMoveBlocked(_ name: String) -> String {
+            "\"\(name)\" has a Claude session running on its current account. Exit Claude in its terminals, then move it."
+        }
+        static func folderMoveBlocked(_ name: String) -> String {
+            "An environment in \"\(name)\" has a Claude session running on its current account. Exit Claude in its terminals, then move the folder."
+        }
+        static let ok = "OK"
+        static let directoryPrefix = ".claude-"
+        static let fallbackDirectorySuffix = "account"
+    }
+
     // MARK: - Terminals
     enum Terminals {
         static func defaultTitle(_ index: Int) -> String { return "Terminal \(index + 1)" }
@@ -91,6 +121,10 @@ enum Strings {
         static let osc7TmpDir = "codestation_rc"
         static let zshrcFilename = ".zshrc"
         static let bashrcFilename = ".bashrc_codestation"
+        static let accountTmpDir = "codestation_accounts"
+        static let accountFilePrefix = "CODESTATION_ACCOUNT_FILE="
+        static let accountAppliedPrefix = "CODESTATION_ACCOUNT_APPLIED="
+        static let claudeConfigDirPrefix = "CLAUDE_CONFIG_DIR="
     }
 
     // MARK: - SF Symbols
@@ -105,6 +139,8 @@ enum Strings {
         static let star = "star"
         static let starFill = "star.fill"
         static let folder = "folder"
+        static let account = "person.crop.circle"
+        static let trash = "trash"
         static let chevronRight = "chevron.right"
         static let chevronDown = "chevron.down"
     }
@@ -118,6 +154,7 @@ enum Strings {
         static let keyboardShortcuts = "Shortcuts"
         static let colorPreferences = "Color Preferences"
         static let backup = "Backup"
+        static let accounts = "Accounts"
         static let help = "Help"
         static let helpMessage = "If you're getting a \"UserPromptSubmit operation blocked by hook\" message, it might mean your .claude folder or files got corrupted. You need to reinstall the CodeStation Hook."
         static let reinstallHook = "Reinstall Hook"
@@ -167,7 +204,7 @@ enum Strings {
     // MARK: - Backup
     enum Backup {
         static let sectionTitle = "Backup"
-        static let description = "Save all your settings (environments, terminals and their layout, folders, custom prompts, and notification preferences) to a file, or restore them from a previous backup. Use this to carry your setup across reinstalls or app updates."
+        static let description = "Save all your settings (environments, terminals and their layout, folders, accounts, custom prompts, and notification preferences) to a file, or restore them from a previous backup. Use this to carry your setup across reinstalls or app updates."
         static let exportButton = "Export Settings Backup"
         static let importButton = "Import Settings Backup"
         static let exportPanelTitle = "Export CodeStation Backup"
