@@ -200,6 +200,13 @@ struct TerminalSessionView: NSViewRepresentable {
             env.removeAll { $0.hasPrefix(Strings.Shell.colorTermPrefix) }
             env.append("\(Strings.Shell.colorTermPrefix)\(Strings.Shell.colorTermValue)")
 
+            viewModel.writeAccountFile()
+            ShellUtils.applyAccount(
+                configDirectory: viewModel.accountConfigDirectory,
+                accountFilePath: viewModel.accountFileURL.path,
+                to: &env
+            )
+
             Self.installOSC7Hook(shell: shell, env: &env)
 
             let workingDir = session.currentDirectory ?? ShellUtils.homeDirectory()
@@ -255,33 +262,13 @@ struct TerminalSessionView: NSViewRepresentable {
             try? FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
 
             if shell.hasSuffix(Strings.Shell.zshSuffix) {
-                let realHome = ShellUtils.homeDirectory()
-                let rc = """
-                # Source user's real rc files
-                if [[ -f "\(realHome)/.zshenv" ]]; then source "\(realHome)/.zshenv"; fi
-                if [[ -f "\(realHome)/.zprofile" ]]; then source "\(realHome)/.zprofile"; fi
-                if [[ -f "\(realHome)/.zshrc" ]]; then source "\(realHome)/.zshrc"; fi
-                # OSC 7 directory reporting for CodeStation
-                __codestation_osc7() { printf '\\e]7;file://%s%s\\a' "$HOST" "$PWD"; }
-                autoload -Uz add-zsh-hook
-                add-zsh-hook chpwd __codestation_osc7
-                __codestation_osc7
-                """
+                let rc = ShellUtils.zshRC(realHome: ShellUtils.homeDirectory())
                 let rcPath = tmpDir.appendingPathComponent(Strings.Shell.zshrcFilename)
                 try? rc.write(to: rcPath, atomically: true, encoding: .utf8)
                 env.removeAll { $0.hasPrefix(Strings.Shell.zdotdirPrefix) }
                 env.append("\(Strings.Shell.zdotdirPrefix)\(tmpDir.path)")
             } else {
-                let rc = """
-                # Source user's real rc files
-                if [[ -f "$HOME/.bash_profile" ]]; then source "$HOME/.bash_profile";
-                elif [[ -f "$HOME/.profile" ]]; then source "$HOME/.profile"; fi
-                if [[ -f "$HOME/.bashrc" ]]; then source "$HOME/.bashrc"; fi
-                # OSC 7 directory reporting for CodeStation
-                __codestation_osc7() { printf '\\e]7;file://%s%s\\a' "$(hostname)" "$PWD"; }
-                PROMPT_COMMAND="__codestation_osc7${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
-                __codestation_osc7
-                """
+                let rc = ShellUtils.bashRC
                 let rcPath = tmpDir.appendingPathComponent(Strings.Shell.bashrcFilename)
                 try? rc.write(to: rcPath, atomically: true, encoding: .utf8)
                 env.removeAll { $0.hasPrefix(Strings.Shell.bashEnvPrefix) }

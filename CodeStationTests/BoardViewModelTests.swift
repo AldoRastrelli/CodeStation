@@ -497,4 +497,38 @@ final class BoardViewModelTests: XCTestCase {
         vm.resizeRows(from: 0.5, fractionDelta: 0.9)
         XCTAssertEqual(vm.rowProportion, 0.85, accuracy: 0.0001)
     }
+
+    // MARK: - Accounts
+
+    func testHasRunningClaudeSessionReflectsItsSessions() {
+        let vm = makeSUT()
+        let session = vm.addSession()!
+        XCTAssertFalse(vm.hasRunningClaudeSession)
+        session.isClaudeRunning = true
+        XCTAssertTrue(vm.hasRunningClaudeSession)
+    }
+
+    func testSessionViewModelsReadTheBoardAccount() {
+        let vm = makeSUT()
+        vm.getAccountConfigDirectory = { "/tmp/claude-personal" }
+        let session = vm.addSession()!
+        XCTAssertEqual(vm.viewModel(for: session).accountConfigDirectory, "/tmp/claude-personal")
+    }
+
+    func testSyncAccountFilesRewritesStartedTerminals() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("codestation-board-account-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let vm = makeSUT()
+        var configDirectory: String? = "/tmp/claude-a"
+        vm.getAccountConfigDirectory = { configDirectory }
+        let sessionVM = vm.viewModel(for: vm.addSession()!)
+        sessionVM.accountFileDirectory = directory
+        sessionVM.pty = TerminalPTY()
+
+        configDirectory = "/tmp/claude-b"
+        vm.syncAccountFiles()
+
+        XCTAssertEqual(try String(contentsOf: sessionVM.accountFileURL, encoding: .utf8), "/tmp/claude-b")
+    }
 }

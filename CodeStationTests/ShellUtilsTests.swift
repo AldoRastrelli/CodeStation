@@ -62,4 +62,47 @@ final class ShellUtilsTests: XCTestCase {
         let hasHome = env.contains { $0.hasPrefix("HOME=") }
         XCTAssertTrue(hasHome, "Environment should contain HOME")
     }
+
+    // MARK: - Account environment
+
+    func testApplyAccountForDefaultLoginOnlyAddsTheAccountFile() {
+        var env = ["PATH=/usr/bin", "CLAUDE_CONFIG_DIR=/inherited"]
+        ShellUtils.applyAccount(configDirectory: nil, accountFilePath: "/tmp/acct", to: &env)
+        XCTAssertEqual(env, ["PATH=/usr/bin", "CLAUDE_CONFIG_DIR=/inherited", "CODESTATION_ACCOUNT_FILE=/tmp/acct"])
+    }
+
+    func testApplyAccountSetsTheConfigDirectoryOfTheAccount() {
+        var env = ["PATH=/usr/bin", "CLAUDE_CONFIG_DIR=/inherited"]
+        ShellUtils.applyAccount(configDirectory: "/tmp/claude-personal", accountFilePath: "/tmp/acct", to: &env)
+        XCTAssertEqual(env, [
+            "PATH=/usr/bin",
+            "CODESTATION_ACCOUNT_FILE=/tmp/acct",
+            "CLAUDE_CONFIG_DIR=/tmp/claude-personal",
+            "CODESTATION_ACCOUNT_APPLIED=1",
+        ])
+    }
+
+    func testApplyAccountDropsValuesInheritedFromAnotherCodeStationTerminal() {
+        var env = ["CODESTATION_ACCOUNT_FILE=/old", "CODESTATION_ACCOUNT_APPLIED=1"]
+        ShellUtils.applyAccount(configDirectory: nil, accountFilePath: "/tmp/acct", to: &env)
+        XCTAssertEqual(env, ["CODESTATION_ACCOUNT_FILE=/tmp/acct"])
+    }
+
+    // MARK: - Shell startup files
+
+    func testZshRCSourcesTheUsersFilesFromTheirHome() {
+        let rc = ShellUtils.zshRC(realHome: "/Users/someone")
+        XCTAssertTrue(rc.contains("source \"/Users/someone/.zshrc\""))
+    }
+
+    func testZshRCRefreshesTheAccountBeforeEveryCommand() {
+        let rc = ShellUtils.zshRC(realHome: "/Users/someone")
+        XCTAssertTrue(rc.contains(ShellUtils.accountHookFunction))
+        XCTAssertTrue(rc.contains("add-zsh-hook preexec __codestation_account"))
+    }
+
+    func testBashRCRefreshesTheAccountOnEveryPrompt() {
+        XCTAssertTrue(ShellUtils.bashRC.contains(ShellUtils.accountHookFunction))
+        XCTAssertTrue(ShellUtils.bashRC.contains("PROMPT_COMMAND=\"__codestation_account;"))
+    }
 }

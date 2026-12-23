@@ -19,6 +19,7 @@
 		A10011 /* ShellUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10011 /* ShellUtils.swift */; };
 		A10012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10012 /* Assets.xcassets */; };
 		A10013 /* HookManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10013 /* HookManager.swift */; };
+		A10043 /* SessionAccountFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10043 /* SessionAccountFile.swift */; };
 		A10014 /* PersistenceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10014 /* PersistenceModels.swift */; };
 		A10015 /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10015 /* Environment.swift */; };
 		A10040 /* Folder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10040 /* Folder.swift */; };
@@ -55,6 +56,8 @@
 		AT0006 /* PersistenceModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0006 /* PersistenceModelsTests.swift */; };
 		AT0007 /* PersistenceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0007 /* PersistenceServiceTests.swift */; };
 		AT0008 /* ShellUtilsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0008 /* ShellUtilsTests.swift */; };
+		AT0024 /* SessionAccountFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0024 /* SessionAccountFileTests.swift */; };
+		AT0025 /* AccountShellHookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0025 /* AccountShellHookTests.swift */; };
 		AT0009 /* HookManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0009 /* HookManagerTests.swift */; };
 		AT0010 /* StringsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0010 /* StringsTests.swift */; };
 		AT0011 /* BoardViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0011 /* BoardViewModelTests.swift */; };
@@ -97,6 +100,7 @@
 		B10011 /* ShellUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUtils.swift; sourceTree = "<group>"; };
 		B10012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10013 /* HookManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookManager.swift; sourceTree = "<group>"; };
+		B10043 /* SessionAccountFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAccountFile.swift; sourceTree = "<group>"; };
 		B10014 /* PersistenceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceModels.swift; sourceTree = "<group>"; };
 		B10015 /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Environment.swift; sourceTree = "<group>"; };
 		B10040 /* Folder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folder.swift; sourceTree = "<group>"; };
@@ -132,6 +136,8 @@
 		BT0006 /* PersistenceModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceModelsTests.swift; sourceTree = "<group>"; };
 		BT0007 /* PersistenceServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceServiceTests.swift; sourceTree = "<group>"; };
 		BT0008 /* ShellUtilsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellUtilsTests.swift; sourceTree = "<group>"; };
+		BT0024 /* SessionAccountFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAccountFileTests.swift; sourceTree = "<group>"; };
+		BT0025 /* AccountShellHookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountShellHookTests.swift; sourceTree = "<group>"; };
 		BT0009 /* HookManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookManagerTests.swift; sourceTree = "<group>"; };
 		BT0010 /* StringsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringsTests.swift; sourceTree = "<group>"; };
 		BT0011 /* BoardViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardViewModelTests.swift; sourceTree = "<group>"; };
@@ -248,6 +254,7 @@
 			children = (
 				B10011 /* ShellUtils.swift */,
 				B10013 /* HookManager.swift */,
+				B10043 /* SessionAccountFile.swift */,
 				B10021 /* Strings.swift */,
 				B10038 /* SettingsWindowController.swift */,
 				B10022 /* AppColors.swift */,
@@ -318,6 +325,8 @@
 				BT0006 /* PersistenceModelsTests.swift */,
 				BT0007 /* PersistenceServiceTests.swift */,
 				BT0008 /* ShellUtilsTests.swift */,
+				BT0024 /* SessionAccountFileTests.swift */,
+				BT0025 /* AccountShellHookTests.swift */,
 				BT0009 /* HookManagerTests.swift */,
 				BT0010 /* StringsTests.swift */,
 				BT0011 /* BoardViewModelTests.swift */,
@@ -453,6 +462,7 @@
 				A10010 /* SessionStatus.swift in Sources */,
 				A10011 /* ShellUtils.swift in Sources */,
 				A10013 /* HookManager.swift in Sources */,
+				A10043 /* SessionAccountFile.swift in Sources */,
 				A10014 /* PersistenceModels.swift in Sources */,
 				A10015 /* Environment.swift in Sources */,
 				A10040 /* Folder.swift in Sources */,
@@ -490,6 +500,8 @@
 				AT0006 /* PersistenceModelsTests.swift in Sources */,
 				AT0007 /* PersistenceServiceTests.swift in Sources */,
 				AT0008 /* ShellUtilsTests.swift in Sources */,
+				AT0024 /* SessionAccountFileTests.swift in Sources */,
+				AT0025 /* AccountShellHookTests.swift in Sources */,
 				AT0009 /* HookManagerTests.swift in Sources */,
 				AT0010 /* StringsTests.swift in Sources */,
 				AT0011 /* BoardViewModelTests.swift in Sources */,

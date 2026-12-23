@@ -27,7 +27,26 @@ class TerminalSessionViewModel {
     var environmentID: UUID?
     var getNotificationSettings: (() -> NotificationSettings?)?
     var getPromptButtons: (() -> [PromptButton])?
+    var getAccountConfigDirectory: (() -> String?)?
+    var accountFileDirectory = SessionAccountFile.defaultDirectory
     var promptButtonsCollapsed: Bool = true
+
+    var accountConfigDirectory: String? {
+        getAccountConfigDirectory?()
+    }
+
+    var accountFileURL: URL {
+        SessionAccountFile.url(for: session.id, in: accountFileDirectory)
+    }
+
+    func writeAccountFile() {
+        SessionAccountFile.write(configDirectory: accountConfigDirectory, to: accountFileURL)
+    }
+
+    func syncAccountFile() {
+        guard pty != nil else { return }
+        writeAccountFile()
+    }
 
     private var hookMonitorTimer: Timer?
     private var hasReceivedHookEvent = false
@@ -61,6 +80,7 @@ class TerminalSessionViewModel {
             hasReceivedHookEvent = true
             session.lastHookEventTime = state.timestamp
             lastProcessedTimestamp = state.timestamp
+            session.isClaudeRunning = !state.endsClaudeSession
 
             guard let newStatus = state.status else { return }
 
@@ -193,6 +213,7 @@ class TerminalSessionViewModel {
 
     func markProcessTerminated() {
         session.status = .asleep
+        session.isClaudeRunning = false
     }
 
     private func checkAndFireNotification(isCompletionEvent: Bool, oldStatus: SessionStatus, newStatus: SessionStatus) {
@@ -242,6 +263,7 @@ class TerminalSessionViewModel {
         hookMonitorTimer?.invalidate()
         hookMonitorTimer = nil
         HookManager.cleanupState(for: session.id)
+        SessionAccountFile.remove(at: accountFileURL)
         pty?.terminate()
         pty = nil
         messageHandlerRelay = nil

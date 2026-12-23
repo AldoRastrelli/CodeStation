@@ -11,6 +11,7 @@ class TerminalSession: Identifiable {
     var lastHookEventTime: Date?
     var gridIndex: Int
     var currentDirectory: String?
+    var isClaudeRunning = false
 
     init(gridIndex: Int, title: String? = nil) {
         self.id = UUID()

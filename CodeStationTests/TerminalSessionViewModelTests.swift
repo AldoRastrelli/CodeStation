@@ -519,4 +519,102 @@ final class TerminalSessionViewModelTests: XCTestCase {
         vm.cleanup()
         HookManager.cleanupState(for: sessionID)
     }
+
+    // MARK: - Account file
+
+    private func makeAccountFileDirectory() -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("codestation-vm-account-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    func testWriteAccountFileStoresTheAccountConfigDirectory() throws {
+        let vm = makeSUT()
+        vm.accountFileDirectory = makeAccountFileDirectory()
+        vm.getAccountConfigDirectory = { "/tmp/claude-personal" }
+
+        vm.writeAccountFile()
+
+        XCTAssertEqual(vm.accountFileURL.lastPathComponent, vm.session.id.uuidString)
+        XCTAssertEqual(try String(contentsOf: vm.accountFileURL, encoding: .utf8), "/tmp/claude-personal")
+    }
+
+    func testAccountConfigDirectoryIsNilWithoutProvider() {
+        XCTAssertNil(makeSUT().accountConfigDirectory)
+    }
+
+    func testSyncAccountFileSkipsATerminalThatHasNotStarted() {
+        let vm = makeSUT()
+        vm.accountFileDirectory = makeAccountFileDirectory()
+        vm.getAccountConfigDirectory = { "/tmp/claude-personal" }
+
+        vm.syncAccountFile()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: vm.accountFileURL.path))
+    }
+
+    func testSyncAccountFileRewritesTheFileOfAStartedTerminal() throws {
+        let vm = makeSUT()
+        vm.accountFileDirectory = makeAccountFileDirectory()
+        var directory: String? = "/tmp/claude-a"
+        vm.getAccountConfigDirectory = { directory }
+        vm.pty = TerminalPTY()
+        vm.writeAccountFile()
+
+        directory = nil
+        vm.syncAccountFile()
+
+        XCTAssertEqual(try String(contentsOf: vm.accountFileURL, encoding: .utf8), "")
+    }
+
+    func testCleanupRemovesTheAccountFile() {
+        let vm = makeSUT()
+        vm.accountFileDirectory = makeAccountFileDirectory()
+        vm.writeAccountFile()
+        let url = vm.accountFileURL
+
+        vm.cleanup()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    // MARK: - Running Claude session
+
+    private func writeHookEvent(_ event: String, for sessionID: UUID) throws {
+        try FileManager.default.createDirectory(atPath: HookManager.stateDirectory, withIntermediateDirectories: true)
+        let json: [String: Any] = ["event": event, "timestamp": Date().timeIntervalSince1970]
+        try JSONSerialization.data(withJSONObject: json)
+            .write(to: URL(fileURLWithPath: HookManager.stateFilePath(for: sessionID)))
+    }
+
+    private func waitForHookPoll() {
+        let exp = XCTestExpectation(description: "poll fires")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { exp.fulfill() }
+        wait(for: [exp], timeout: 3.0)
+    }
+
+    func testClaudeIsNotRunningInitially() {
+        XCTAssertFalse(makeSUT().session.isClaudeRunning)
+    }
+
+    func testHookEventMarksClaudeAsRunningAndSessionEndClearsIt() throws {
+        let vm = makeSUT()
+        try writeHookEvent("SessionStart", for: vm.session.id)
+        vm.startHookMonitoring()
+        waitForHookPoll()
+        XCTAssertTrue(vm.session.isClaudeRunning)
+
+        try writeHookEvent("SessionEnd", for: vm.session.id)
+        waitForHookPoll()
+        XCTAssertFalse(vm.session.isClaudeRunning)
+        vm.cleanup()
+    }
+
+    func testProcessTerminationClearsTheRunningClaudeSession() {
+        let vm = makeSUT()
+        vm.session.isClaudeRunning = true
+        vm.markProcessTerminated()
+        XCTAssertFalse(vm.session.isClaudeRunning)
+    }
 }

@@ -26,6 +26,7 @@ class BoardViewModel {
     var environmentID: UUID?
     var getNotificationSettings: (() -> NotificationSettings?)?
     var getPromptButtons: (() -> [PromptButton])?
+    var getAccountConfigDirectory: (() -> String?)?
     var onAddPromptButton: ((PromptButton) -> Void)?
     var onUpdatePromptButton: ((PromptButton) -> Void)?
     var onDeletePromptButton: ((UUID) -> Void)?
@@ -57,6 +58,16 @@ class BoardViewModel {
 
     var hasCookingSession: Bool {
         sessions.contains { $0.status == .cooking }
+    }
+
+    var hasRunningClaudeSession: Bool {
+        sessions.contains { $0.isClaudeRunning }
+    }
+
+    func syncAccountFiles() {
+        for sessionVM in sessionViewModels.values {
+            sessionVM.syncAccountFile()
+        }
     }
 
     var canAddSession: Bool {
@@ -242,6 +253,7 @@ class BoardViewModel {
         sessionVM.environmentID = environmentID
         sessionVM.getNotificationSettings = getNotificationSettings
         sessionVM.getPromptButtons = getPromptButtons
+        sessionVM.getAccountConfigDirectory = getAccountConfigDirectory
         sessionVM.onStateChanged = { [weak self] in
             self?.onStateChanged?()
         }
