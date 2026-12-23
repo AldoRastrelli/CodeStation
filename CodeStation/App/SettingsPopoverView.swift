@@ -5,6 +5,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case notifications
     case customPrompts
     case accounts
+    case themes
     case colorPreferences
     case keyboardShortcuts
     case backup
@@ -17,6 +18,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .notifications: return Strings.Notifications.sectionTitle
         case .customPrompts: return Strings.CustomPrompts.sectionTitle
         case .accounts: return Strings.Settings.accounts
+        case .themes: return Strings.Settings.themes
         case .colorPreferences: return Strings.Settings.colorPreferences
         case .keyboardShortcuts: return Strings.Settings.keyboardShortcuts
         case .backup: return Strings.Settings.backup
@@ -29,6 +31,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .notifications: return "bell.badge"
         case .customPrompts: return "text.bubble"
         case .accounts: return Strings.Icons.account
+        case .themes: return Strings.Themes.icon
         case .colorPreferences: return "paintpalette"
         case .keyboardShortcuts: return "keyboard"
         case .backup: return "arrow.up.arrow.down.circle"
@@ -82,6 +85,8 @@ struct SettingsWindowView: View {
                     }
                 case .accounts:
                     AccountsSettingsView(viewModel: viewModel)
+                case .themes:
+                    ThemesSettingsView(viewModel: viewModel)
                 case .colorPreferences:
                     colorPreferencesPane
                 case .keyboardShortcuts:
@@ -95,6 +100,7 @@ struct SettingsWindowView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: Constants.sidebarWidth + Constants.contentMinWidth, minHeight: Constants.windowHeight)
+        .tint(viewModel.themeAppearance.accentColor)
         .onChange(of: viewModel.notificationSettings) {
             viewModel.scheduleSave()
         }
