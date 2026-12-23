@@ -2,11 +2,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case notifications
-    case customPrompts
     case accounts
     case themes
     case colorPreferences
+    case notifications
+    case customPrompts
     case keyboardShortcuts
     case backup
     case help
@@ -50,7 +50,7 @@ struct SettingsWindowView: View {
     }
 
     @Bindable var viewModel: AppViewModel
-    @State private var selectedTab: SettingsTab = .notifications
+    @State private var selectedTab: SettingsTab = SettingsTab.allCases[0]
     @State private var selectedButtonIDs: Set<UUID> = []
     @State private var isAddingNew = false
     @State private var editTitle = ""

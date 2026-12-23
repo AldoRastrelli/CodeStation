@@ -107,4 +107,13 @@ final class StringsTests: XCTestCase {
     func testSettingsButtonLeadsWithAccounts() {
         XCTAssertEqual(Strings.Settings.windowTitle, "Accounts and Settings")
     }
+
+    // MARK: - Settings tabs
+
+    func testSettingsTabsOrder() {
+        XCTAssertEqual(
+            SettingsTab.allCases,
+            [.accounts, .themes, .colorPreferences, .notifications, .customPrompts, .keyboardShortcuts, .backup, .help]
+        )
+    }
 }
