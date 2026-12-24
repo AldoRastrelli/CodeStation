@@ -15,7 +15,7 @@ struct ThemesSettingsView: View {
 
     @Bindable var viewModel: AppViewModel
     @State private var colorToRemember: String?
-    @State private var fontFamilies = TerminalFont.families(installed: TerminalFont.installedFixedPitchFamilies)
+    @State private var fontFamilies = TerminalFont.families(installed: TerminalFont.installedFamilies)
 
     var body: some View {
         ScrollView {

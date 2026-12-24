@@ -7,6 +7,7 @@ class TerminalSessionViewModel {
         static let hookMonitorInterval: TimeInterval = 1.0
         static let idleTimeoutSeconds: TimeInterval = 300
         static let notificationDedupWindow: TimeInterval = 3.0
+        static let javaScriptNull = "null"
     }
 
     var session: TerminalSession
@@ -158,9 +159,11 @@ class TerminalSessionViewModel {
     }
 
     var terminalFontScript: String {
-        let css = TerminalFont.cssFontFamily(getTerminalFontFamily?())
+        let family = getTerminalFontFamily?()
+        let css = TerminalFont.cssFontFamily(family)
         let data = (try? JSONEncoder().encode(css)) ?? Data("\"\"".utf8)
-        return "window.setFontFamily(\(String(decoding: data, as: UTF8.self)))"
+        let cellWidth = TerminalFont.cellWidthEm(for: family).map { String($0) } ?? Constants.javaScriptNull
+        return "window.setFontFamily(\(String(decoding: data, as: UTF8.self)), \(cellWidth))"
     }
 
     func applyTerminalFont() {

@@ -639,8 +639,21 @@ final class TerminalSessionViewModelTests: XCTestCase {
     func testTerminalFontScriptUsesTheDefaultFontWithoutAChoice() {
         XCTAssertEqual(
             makeSUT().terminalFontScript,
-            "window.setFontFamily(\"\\\"Menlo\\\", \\\"Monaco\\\", \\\"Courier New\\\", monospace\")"
+            "window.setFontFamily(\"\\\"Menlo\\\", \\\"Monaco\\\", \\\"Courier New\\\", monospace\", null)"
         )
+    }
+
+    func testTerminalFontScriptKeepsTheOwnWidthOfAFixedWidthFont() {
+        let vm = makeSUT()
+        vm.getTerminalFontFamily = { "PT Mono" }
+        XCTAssertTrue(vm.terminalFontScript.hasSuffix(", null)"))
+    }
+
+    func testTerminalFontScriptSendsTheCellWidthOfAFontThatIsNotFixedWidth() {
+        let vm = makeSUT()
+        vm.getTerminalFontFamily = { "Montserrat" }
+        XCTAssertTrue(vm.terminalFontScript.hasPrefix("window.setFontFamily(\"\\\"Montserrat\\\", \\\"CodeStation Box Drawing\\\", "))
+        XCTAssertTrue(vm.terminalFontScript.hasSuffix(", 0.68)"))
     }
 
     func testTerminalFontScriptPutsThePickedFontFirst() {
