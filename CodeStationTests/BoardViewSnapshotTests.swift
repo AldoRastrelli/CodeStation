@@ -175,4 +175,70 @@ final class BoardViewSnapshotTests: XCTestCase {
         XCTAssertEqual(minRows, rowsBefore, "the terminal was resized smaller while its web view moved cells")
         XCTAssertEqual(evaluate("term.rows", in: webView) as? Int, rowsBefore)
     }
+    // MARK: - Closing a terminal keeps the others on screen
+
+    private func assertTerminalsAreOnScreen(_ board: BoardViewModel, in hosting: NSView, file: StaticString = #filePath, line: UInt = #line) {
+        for session in board.sessions {
+            let sessionVM = board.viewModel(for: session)
+            let rect = frame(of: sessionVM.webView, in: hosting)
+            XCTAssertNotNil(rect, "\(board.sessions.count) left: the terminal at index \(session.gridIndex) lost its web view", file: file, line: line)
+            XCTAssertGreaterThan(rect?.width ?? 0, 0, file: file, line: line)
+            XCTAssertGreaterThan(rect?.height ?? 0, 0, file: file, line: line)
+            XCTAssertNotNil(sessionVM.messageHandlerRelay?.coordinator, "\(board.sessions.count) left: the terminal at index \(session.gridIndex) lost its input and output", file: file, line: line)
+        }
+    }
+
+    // Leaving the grid for the single row renumbers the terminals after the
+    // closed one, and SwiftUI then builds hosts for them in the grid it is
+    // about to remove.
+    func testClosingTheFirstOfFourTerminalsKeepsTheOtherThreeOnScreen() {
+        let board = BoardViewModel()
+        for _ in 0..<4 { board.addSession() }
+        let (hosting, window) = hostInWindow(TerminalGridView(viewModel: board))
+        defer { window.orderOut(nil) }
+        assertTerminalsAreOnScreen(board, in: hosting)
+
+        board.removeSession(board.sessions.sorted { $0.gridIndex < $1.gridIndex }[0])
+        RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+        hosting.layoutSubtreeIfNeeded()
+
+        XCTAssertEqual(board.sessions.count, 3)
+        assertTerminalsAreOnScreen(board, in: hosting)
+    }
+
+    func testClosingTerminalsOneByOneKeepsTheRestOnScreen() {
+        let board = BoardViewModel()
+        for _ in 0..<6 { board.addSession() }
+        let (hosting, window) = hostInWindow(TerminalGridView(viewModel: board))
+        defer { window.orderOut(nil) }
+
+        while board.sessions.count > 1 {
+            let sorted = board.sessions.sorted { $0.gridIndex < $1.gridIndex }
+            board.removeSession(sorted[min(1, sorted.count - 1)])
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            hosting.layoutSubtreeIfNeeded()
+            assertTerminalsAreOnScreen(board, in: hosting)
+        }
+    }
+
+    func testATerminalFillsItsCellAfterTheGridCollapsesToOneRow() throws {
+        let board = BoardViewModel()
+        for _ in 0..<4 { board.addSession() }
+        let (hosting, window) = hostInWindow(TerminalGridView(viewModel: board))
+        defer { window.orderOut(nil) }
+
+        board.removeSession(board.sessions.sorted { $0.gridIndex < $1.gridIndex }[0])
+        RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+        hosting.layoutSubtreeIfNeeded()
+
+        let frames = try board.sessions.sorted { $0.gridIndex < $1.gridIndex }.map {
+            try XCTUnwrap(frame(of: board.viewModel(for: $0).webView, in: hosting))
+        }
+        XCTAssertEqual(frames.count, 3)
+        XCTAssertLessThan(frames[0].maxX, frames[1].minX + 1)
+        XCTAssertLessThan(frames[1].maxX, frames[2].minX + 1)
+        for rect in frames {
+            XCTAssertGreaterThan(rect.height, hosting.bounds.height * 0.8)
+        }
+    }
 }

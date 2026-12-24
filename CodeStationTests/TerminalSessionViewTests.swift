@@ -201,3 +201,172 @@ final class TerminalSessionViewCoordinatorTests: XCTestCase {
         pty.onTerminated?(0)
     }
 }
+
+final class TerminalHostStackTests: XCTestCase {
+
+    func testNewestIsNilWhileEmpty() {
+        XCTAssertNil(TerminalHostStack().newest)
+    }
+
+    func testNewestIsTheLastHostAdded() {
+        var stack = TerminalHostStack()
+        let first = TerminalHostView()
+        let second = TerminalHostView()
+        stack.add(first)
+        stack.add(second)
+        XCTAssertTrue(stack.newest === second)
+    }
+
+    func testRemovingTheNewestFallsBackToTheOneBefore() {
+        var stack = TerminalHostStack()
+        let first = TerminalHostView()
+        let second = TerminalHostView()
+        stack.add(first)
+        stack.add(second)
+        stack.remove(second)
+        XCTAssertTrue(stack.newest === first)
+    }
+
+    func testRemovingAnOlderHostKeepsTheNewest() {
+        var stack = TerminalHostStack()
+        let first = TerminalHostView()
+        let second = TerminalHostView()
+        stack.add(first)
+        stack.add(second)
+        stack.remove(first)
+        XCTAssertTrue(stack.newest === second)
+        stack.remove(second)
+        XCTAssertNil(stack.newest)
+    }
+
+    func testAddingAHostAgainMakesItTheNewest() {
+        var stack = TerminalHostStack()
+        let first = TerminalHostView()
+        let second = TerminalHostView()
+        stack.add(first)
+        stack.add(second)
+        stack.add(first)
+        XCTAssertTrue(stack.newest === first)
+        stack.remove(first)
+        XCTAssertTrue(stack.newest === second)
+    }
+
+    func testHostsThatWereDeallocatedAreSkipped() {
+        var stack = TerminalHostStack()
+        let first = TerminalHostView()
+        stack.add(first)
+        autoreleasepool {
+            stack.add(TerminalHostView())
+        }
+        XCTAssertTrue(stack.newest === first)
+    }
+}
+
+final class TerminalHostViewTests: XCTestCase {
+
+    private func makeWebView() -> WKWebView {
+        TerminalWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    }
+
+    func testMountFillsTheHostWithTheWebView() {
+        let host = TerminalHostView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        let webView = makeWebView()
+        host.mount(webView)
+        XCTAssertTrue(webView.superview === host)
+        XCTAssertEqual(webView.frame, host.bounds)
+    }
+
+    func testTheWebViewFollowsTheHostSize() {
+        let host = TerminalHostView(frame: .zero)
+        let webView = makeWebView()
+        host.mount(webView)
+        host.setFrameSize(NSSize(width: 640, height: 480))
+        XCTAssertEqual(webView.frame, NSRect(x: 0, y: 0, width: 640, height: 480))
+        host.setFrameSize(NSSize(width: 320, height: 100))
+        XCTAssertEqual(webView.frame, NSRect(x: 0, y: 0, width: 320, height: 100))
+    }
+
+    func testMountingInAnotherHostTakesTheWebViewOutOfTheFirst() {
+        let first = TerminalHostView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        let second = TerminalHostView(frame: NSRect(x: 0, y: 0, width: 500, height: 400))
+        let webView = makeWebView()
+        first.mount(webView)
+        second.mount(webView)
+        XCTAssertTrue(first.subviews.isEmpty)
+        XCTAssertTrue(webView.superview === second)
+        XCTAssertEqual(webView.frame, second.bounds)
+    }
+}
+
+final class TerminalSessionViewAttachTests: XCTestCase {
+
+    func testAttachRoutesTheTerminalToTheHostsCoordinator() {
+        let viewModel = TerminalSessionViewModel(session: TerminalSession(gridIndex: 0))
+        let webView = TerminalWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let relay = MessageHandlerRelay()
+        viewModel.webView = webView
+        viewModel.messageHandlerRelay = relay
+        let first = TerminalHostView()
+        let firstCoordinator = TerminalSessionView.Coordinator()
+        first.coordinator = firstCoordinator
+        let second = TerminalHostView()
+        let secondCoordinator = TerminalSessionView.Coordinator()
+        second.coordinator = secondCoordinator
+
+        TerminalSessionView.attach(viewModel, to: first)
+        XCTAssertTrue(webView.superview === first)
+        XCTAssertTrue(relay.coordinator === firstCoordinator)
+        XCTAssertTrue(firstCoordinator.webView === webView)
+
+        TerminalSessionView.attach(viewModel, to: second)
+        XCTAssertTrue(webView.superview === second)
+        XCTAssertTrue(relay.coordinator === secondCoordinator)
+        XCTAssertTrue(secondCoordinator.webView === webView)
+    }
+
+    func testDismantlingTheHoldingHostHandsTheWebViewToTheNewestOneLeft() {
+        let viewModel = TerminalSessionViewModel(session: TerminalSession(gridIndex: 0))
+        let webView = TerminalWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let relay = MessageHandlerRelay()
+        viewModel.webView = webView
+        viewModel.messageHandlerRelay = relay
+        let coordinators = (0..<3).map { _ in TerminalSessionView.Coordinator() }
+        let hosts = coordinators.map { coordinator -> TerminalHostView in
+            coordinator.viewModel = viewModel
+            let host = TerminalHostView()
+            host.coordinator = coordinator
+            viewModel.hosts.add(host)
+            TerminalSessionView.attach(viewModel, to: host)
+            return host
+        }
+        XCTAssertTrue(webView.superview === hosts[2])
+
+        // The oldest host goes first, as when SwiftUI removes the previous layout.
+        TerminalSessionView.dismantleNSView(hosts[0], coordinator: coordinators[0])
+        XCTAssertTrue(webView.superview === hosts[2])
+
+        // Then the one SwiftUI made last and discarded.
+        TerminalSessionView.dismantleNSView(hosts[2], coordinator: coordinators[2])
+        XCTAssertTrue(webView.superview === hosts[1])
+        XCTAssertTrue(relay.coordinator === coordinators[1])
+    }
+
+    func testDismantlingAfterCleanupLeavesTheWebViewAlone() {
+        let viewModel = TerminalSessionViewModel(session: TerminalSession(gridIndex: 0))
+        let webView = TerminalWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        viewModel.webView = webView
+        let coordinator = TerminalSessionView.Coordinator()
+        coordinator.viewModel = viewModel
+        let host = TerminalHostView()
+        host.coordinator = coordinator
+        let other = TerminalHostView()
+        other.coordinator = TerminalSessionView.Coordinator()
+        viewModel.hosts.add(other)
+        viewModel.hosts.add(host)
+        TerminalSessionView.attach(viewModel, to: host)
+
+        viewModel.cleanup()
+        TerminalSessionView.dismantleNSView(host, coordinator: coordinator)
+        XCTAssertTrue(webView.superview === host)
+    }
+}
