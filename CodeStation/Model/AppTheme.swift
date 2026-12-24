@@ -100,10 +100,32 @@ enum TerminalFont {
 
     static let bundled = [
         Bundled(family: "Monaspace Neon Var", files: ["MonaspaceNeonVar.ttf"]),
-        // Stands in for Comic Sans, which is not fixed-width and spreads its
-        // letters across the terminal grid.
         Bundled(family: "Comic Mono", files: ["ComicMono.ttf", "ComicMono-Bold.ttf"]),
+        Bundled(family: "Montserrat", files: ["MontserratVar.ttf"]),
     ]
+
+    /// A font that is not fixed-width. The terminal still draws on a grid,
+    /// so every character gets a cell this wide, in ems.
+    struct Proportional: Equatable {
+        let family: String
+        let cellWidthEm: Double
+    }
+
+    static let proportional = [
+        // As wide as Comic Sans's own frame lines, so they join up. Only m
+        // and some capitals are wider than the cell.
+        Proportional(family: "Comic Sans MS", cellWidthEm: 0.70),
+        // Fits every lowercase letter except m and w.
+        Proportional(family: "Montserrat", cellWidthEm: 0.68),
+    ]
+
+    /// The family terminal.html defines for frame lines stretched to the
+    /// cell of a font that is not fixed-width.
+    static let boxDrawingFamily = "CodeStation Box Drawing"
+
+    static func cellWidthEm(for family: String?) -> Double? {
+        proportional.first { $0.family == family }?.cellWidthEm
+    }
 
     private static let fallbacks = ["Menlo", "Monaco", "Courier New"]
     private static let genericFamily = "monospace"
@@ -111,7 +133,8 @@ enum TerminalFont {
     /// The picked family first, then the fallbacks for glyphs it lacks.
     static func cssFontFamily(_ family: String?) -> String {
         let picked = family.map { [$0] } ?? []
-        let names = picked + fallbacks.filter { $0 != family }
+        let boxDrawing = cellWidthEm(for: family) == nil ? [] : [boxDrawingFamily]
+        let names = picked + boxDrawing + fallbacks.filter { $0 != family }
         return (names.map(quoted) + [genericFamily]).joined(separator: ", ")
     }
 

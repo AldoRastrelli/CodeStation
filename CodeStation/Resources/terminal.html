@@ -6,6 +6,7 @@
 @font-face { font-family: "Monaspace Neon Var"; src: url("MonaspaceNeonVar.ttf"); font-weight: 200 800; }
 @font-face { font-family: "Comic Mono"; src: url("ComicMono.ttf"); font-weight: normal; }
 @font-face { font-family: "Comic Mono"; src: url("ComicMono-Bold.ttf"); font-weight: bold; }
+@font-face { font-family: "Montserrat"; src: url("MontserratVar.ttf"); font-weight: 100 900; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; background: #1e1e24; overflow: hidden; }
 #terminal { width: 100%; height: 100%; }
@@ -95,20 +96,78 @@ window.termWrite = function(base64) {
     term.write(bytes);
 };
 
+// xterm makes every cell as wide as the font's capital W. For a font that is
+// not fixed-width that leaves wide gaps, so the cell is narrowed to the width
+// Swift asks for, in ems. Null keeps the font's own width.
+var cellWidthEm = null;
+var boxDrawing = { family: 'CodeStation Box Drawing', source: 'Menlo', range: 'U+2500-259F', face: null };
+
+function measure(text, family) {
+    var context = document.createElement('canvas').getContext('2d');
+    context.font = term.options.fontSize + 'px ' + family;
+    return context.measureText(text).width;
+}
+
+function applyCellSpacing() {
+    var spacing = 0;
+    if (cellWidthEm !== null) {
+        var cssPixels = cellWidthEm * term.options.fontSize - measure('W', term.options.fontFamily);
+        // xterm counts letterSpacing in device pixels.
+        spacing = Math.round(cssPixels * window.devicePixelRatio);
+    }
+    term.options.letterSpacing = spacing;
+}
+
+// Frame lines come from a fixed-width font when the picked one has none.
+// They would stop short of a wider cell and look dashed, so they are
+// stretched to the cell. Resolves once the stretched lines can be drawn.
+function stretchBoxDrawing() {
+    if (boxDrawing.face) {
+        document.fonts.delete(boxDrawing.face);
+        boxDrawing.face = null;
+    }
+    if (cellWidthEm === null) { return Promise.resolve(); }
+    var scale = cellWidthEm * term.options.fontSize / measure('\u2500', boxDrawing.source);
+    boxDrawing.face = new FontFace(boxDrawing.family, 'local("' + boxDrawing.source + '")', {
+        unicodeRange: boxDrawing.range,
+        sizeAdjust: Math.round(scale * 100) + '%'
+    });
+    document.fonts.add(boxDrawing.face);
+    return boxDrawing.face.load();
+}
+
+// A display with another pixel density needs another spacing.
+function watchPixelRatio() {
+    var query = window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+    query.addEventListener('change', function() {
+        applyCellSpacing();
+        fitIfVisible();
+        watchPixelRatio();
+    }, { once: true });
+}
+watchPixelRatio();
+
 // Called by Swift: change font size
 window.setFontSize = function(size) {
     term.options.fontSize = size;
+    applyCellSpacing();
     fitIfVisible();
 };
 
-// Called by Swift: change the font, given as a CSS font-family list
-window.setFontFamily = function(family) {
+// Called by Swift: change the font, given as a CSS font-family list, and
+// the cell width in ems for a font that is not fixed-width
+window.setFontFamily = function(family, cellWidth) {
     var apply = function() {
         term.options.fontFamily = family;
+        applyCellSpacing();
         fitIfVisible();
     };
+    var stretchThenApply = function() {
+        cellWidthEm = (typeof cellWidth === 'number') ? cellWidth : null;
+        stretchBoxDrawing().then(apply, apply);
+    };
     // A font that ships as a file is measured wrong until it has loaded.
-    document.fonts.load(term.options.fontSize + 'px ' + family).then(apply, apply);
+    document.fonts.load(term.options.fontSize + 'px ' + family).then(stretchThenApply, stretchThenApply);
 };
 
 // Called by Swift: recolor the terminal and the page behind it

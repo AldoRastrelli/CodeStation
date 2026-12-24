@@ -227,8 +227,38 @@ final class AppThemeTests: XCTestCase {
     func testFontFamiliesAreSortedUniqueAndIncludeTheBuiltInOnes() {
         XCTAssertEqual(
             TerminalFont.families(installed: ["PT Mono", "andale Mono", "PT Mono", "Menlo"]),
-            ["andale Mono", "Comic Mono", "Menlo", "Monaspace Neon Var", "PT Mono"]
+            ["andale Mono", "Comic Mono", "Menlo", "Monaspace Neon Var", "Montserrat", "PT Mono"]
         )
+    }
+
+    func testFixedWidthFontsHaveNoCellWidth() {
+        XCTAssertNil(TerminalFont.cellWidthEm(for: nil))
+        XCTAssertNil(TerminalFont.cellWidthEm(for: "Menlo"))
+        XCTAssertNil(TerminalFont.cellWidthEm(for: "Comic Mono"))
+    }
+
+    func testFontsThatAreNotFixedWidthHaveACellWidth() {
+        XCTAssertEqual(TerminalFont.cellWidthEm(for: "Comic Sans MS"), 0.70)
+        XCTAssertEqual(TerminalFont.cellWidthEm(for: "Montserrat"), 0.68)
+    }
+
+    func testCellWidthsAreNarrowerThanAnEm() {
+        for font in TerminalFont.proportional {
+            XCTAssertTrue((0.4..<1).contains(font.cellWidthEm), font.family)
+        }
+    }
+
+    func testFontThatIsNotFixedWidthGetsStretchedFrameLinesRightAfterIt() {
+        XCTAssertEqual(
+            TerminalFont.cssFontFamily("Montserrat"),
+            "\"Montserrat\", \"CodeStation Box Drawing\", \"Menlo\", \"Monaco\", \"Courier New\", monospace"
+        )
+    }
+
+    func testTerminalPageDefinesTheStretchedFrameLinesFamily() throws {
+        let url = try XCTUnwrap(Bundle(for: AppViewModel.self).url(forResource: "terminal", withExtension: "html"))
+        let page = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(page.contains("family: '\(TerminalFont.boxDrawingFamily)'"))
     }
 
     func testBundledFontsShipWithTheirLicenses() {
@@ -238,6 +268,7 @@ final class AppThemeTests: XCTestCase {
         }
         XCTAssertNotNil(bundle.url(forResource: "MonaspaceNeon-LICENSE", withExtension: "txt"))
         XCTAssertNotNil(bundle.url(forResource: "ComicMono-LICENSE", withExtension: "txt"))
+        XCTAssertNotNil(bundle.url(forResource: "Montserrat-LICENSE", withExtension: "txt"))
     }
 
     func testBundledFontsAreRegisteredUnderTheirFamilyNames() {
@@ -247,10 +278,11 @@ final class AppThemeTests: XCTestCase {
         }
     }
 
-    func testBundledFontsAreFixedWidth() {
+    func testBundledFontsAreFixedWidthUnlessTheyHaveACellWidth() {
         TerminalFont.registerBundledFonts(in: Bundle(for: AppViewModel.self))
         for font in TerminalFont.bundled {
-            XCTAssertEqual(NSFont(name: font.family, size: 12)?.isFixedPitch, true, font.family)
+            let hasCellWidth = TerminalFont.cellWidthEm(for: font.family) != nil
+            XCTAssertEqual(NSFont(name: font.family, size: 12)?.isFixedPitch, !hasCellWidth, font.family)
         }
     }
 
@@ -269,7 +301,16 @@ final class AppThemeTests: XCTestCase {
         }
     }
 
-    func testInstalledFixedPitchFamiliesIncludeTheDefault() {
-        XCTAssertTrue(TerminalFont.installedFixedPitchFamilies.contains(TerminalFont.defaultFamily))
+    func testInstalledFamiliesIncludeTheDefault() {
+        XCTAssertTrue(TerminalFont.installedFamilies.contains(TerminalFont.defaultFamily))
+    }
+
+    func testInstalledFamiliesLeaveOutOtherFontsThatAreNotFixedWidth() {
+        XCTAssertFalse(TerminalFont.installedFamilies.contains("Helvetica"))
+    }
+
+    func testInstalledFamiliesOfferBundledFontsThatAreNotFixedWidth() {
+        TerminalFont.registerBundledFonts(in: Bundle(for: AppViewModel.self))
+        XCTAssertTrue(TerminalFont.installedFamilies.contains("Montserrat"))
     }
 }

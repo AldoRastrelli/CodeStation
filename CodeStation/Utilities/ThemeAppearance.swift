@@ -29,10 +29,13 @@ extension TerminalFont {
         return !urls.contains(nil)
     }
 
-    static var installedFixedPitchFamilies: [String] {
+    /// The fonts on this Mac the terminal can use: every fixed-width one,
+    /// plus the ones it has a cell width for.
+    static var installedFamilies: [String] {
         let manager = NSFontManager.shared
         return manager.availableFontFamilies.filter { family in
-            manager.font(withFamily: family, traits: [], weight: Constants.regularWeight, size: Constants.probeSize)?.isFixedPitch == true
+            cellWidthEm(for: family) != nil
+                || manager.font(withFamily: family, traits: [], weight: Constants.regularWeight, size: Constants.probeSize)?.isFixedPitch == true
         }
     }
 

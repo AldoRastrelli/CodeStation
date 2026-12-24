@@ -15,7 +15,7 @@ struct ThemesSettingsView: View {
 
     @Bindable var viewModel: AppViewModel
     @State private var colorToRemember: String?
-    @State private var fontFamilies = TerminalFont.families(installed: TerminalFont.installedFixedPitchFamilies)
+    @State private var fontFamilies = TerminalFont.families(installed: TerminalFont.installedFamilies)
 
     var body: some View {
         ScrollView {
@@ -208,17 +208,35 @@ struct TerminalPreview: View {
         static let red = "red"
     }
 
+    private struct Segment {
+        let text: String
+        var color: Color?
+    }
+
     let palette: TerminalPalette
     let fontFamily: String?
 
+    private var lines: [[Segment]] {
+        [
+            [
+                Segment(text: Strings.Themes.previewPath, color: ansi(Constants.blue)),
+                Segment(text: Strings.Themes.previewPrompt + Strings.Themes.previewCommand),
+            ],
+            [Segment(text: Strings.Themes.previewOutput)],
+            [Segment(text: Strings.Themes.previewPassed, color: ansi(Constants.green))],
+            [Segment(text: Strings.Themes.previewFailed, color: ansi(Constants.red))],
+        ]
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Constants.lineSpacing) {
-            Text(Strings.Themes.previewPath).foregroundColor(ansi(Constants.blue))
-                + Text(Strings.Themes.previewPrompt)
-                + Text(Strings.Themes.previewCommand)
-            Text(Strings.Themes.previewOutput)
-            Text(Strings.Themes.previewPassed).foregroundColor(ansi(Constants.green))
-            Text(Strings.Themes.previewFailed).foregroundColor(ansi(Constants.red))
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                if let cellWidthEm = TerminalFont.cellWidthEm(for: fontFamily) {
+                    grid(line, cellWidth: cellWidthEm * Constants.fontSize)
+                } else {
+                    line.reduce(Text(verbatim: "")) { $0 + Text($1.text).foregroundColor($1.color) }
+                }
+            }
         }
         .font(.custom(fontFamily ?? TerminalFont.defaultFamily, size: Constants.fontSize))
         .foregroundStyle(AppColors.color(hex: palette.foreground))
@@ -235,6 +253,20 @@ struct TerminalPreview: View {
 
     private func ansi(_ name: String) -> Color {
         AppColors.color(hex: palette.ansi[name] ?? palette.foreground)
+    }
+
+    /// One character per cell, the way the terminal lays out a font that is
+    /// not fixed-width.
+    private func grid(_ line: [Segment], cellWidth: CGFloat) -> some View {
+        let cells = line.flatMap { segment in segment.text.map { (character: $0, color: segment.color) } }
+        return HStack(spacing: 0) {
+            ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
+                Text(String(cell.character))
+                    .foregroundColor(cell.color)
+                    .fixedSize()
+                    .frame(width: cellWidth, alignment: .leading)
+            }
+        }
     }
 }
 

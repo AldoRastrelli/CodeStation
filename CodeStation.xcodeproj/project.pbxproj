@@ -90,6 +90,8 @@
 		A10067 /* ComicMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B10067 /* ComicMono.ttf */; };
 		A10068 /* ComicMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B10068 /* ComicMono-Bold.ttf */; };
 		A10069 /* ComicMono-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = B10069 /* ComicMono-LICENSE.txt */; };
+		A10070 /* MontserratVar.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B10070 /* MontserratVar.ttf */; };
+		A10071 /* Montserrat-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = B10071 /* Montserrat-LICENSE.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -188,6 +190,8 @@
 		B10067 /* ComicMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ComicMono.ttf; sourceTree = "<group>"; };
 		B10068 /* ComicMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ComicMono-Bold.ttf"; sourceTree = "<group>"; };
 		B10069 /* ComicMono-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ComicMono-LICENSE.txt"; sourceTree = "<group>"; };
+		B10070 /* MontserratVar.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = MontserratVar.ttf; sourceTree = "<group>"; };
+		B10071 /* Montserrat-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Montserrat-LICENSE.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -322,6 +326,8 @@
 				B10067 /* ComicMono.ttf */,
 				B10068 /* ComicMono-Bold.ttf */,
 				B10069 /* ComicMono-LICENSE.txt */,
+				B10070 /* MontserratVar.ttf */,
+				B10071 /* Montserrat-LICENSE.txt */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -494,6 +500,8 @@
 				A10067 /* ComicMono.ttf in Resources */,
 				A10068 /* ComicMono-Bold.ttf in Resources */,
 				A10069 /* ComicMono-LICENSE.txt in Resources */,
+				A10070 /* MontserratVar.ttf in Resources */,
+				A10071 /* Montserrat-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
