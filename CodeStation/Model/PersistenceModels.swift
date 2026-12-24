@@ -14,6 +14,10 @@ struct StoreSnapshot: Codable {
     var barStyle: String?
     var glassOpacity: Double?
     var terminalBackground: String?
+    var terminalCustomBackground: String?
+    var terminalTextColor: String?
+    var terminalFontFamily: String?
+    var recentTerminalColors: [String]?
 }
 
 struct AccountSnapshot: Codable {

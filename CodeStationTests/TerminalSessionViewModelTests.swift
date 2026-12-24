@@ -633,4 +633,19 @@ final class TerminalSessionViewModelTests: XCTestCase {
         XCTAssertTrue(script.hasPrefix("window.setTheme({"))
         XCTAssertTrue(script.contains("\"background\":\"#ffffff\""))
     }
+
+    // MARK: - Terminal font
+
+    func testTerminalFontScriptUsesTheDefaultFontWithoutAChoice() {
+        XCTAssertEqual(
+            makeSUT().terminalFontScript,
+            "window.setFontFamily(\"\\\"Menlo\\\", \\\"Monaco\\\", \\\"Courier New\\\", monospace\")"
+        )
+    }
+
+    func testTerminalFontScriptPutsThePickedFontFirst() {
+        let vm = makeSUT()
+        vm.getTerminalFontFamily = { "PT Mono" }
+        XCTAssertTrue(vm.terminalFontScript.hasPrefix("window.setFontFamily(\"\\\"PT Mono\\\", "))
+    }
 }

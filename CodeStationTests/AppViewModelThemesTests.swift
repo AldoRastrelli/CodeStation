@@ -21,13 +21,24 @@ final class AppViewModelThemesTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeSUT(themeID: String? = nil, barStyle: String? = nil, terminalBackground: String? = nil, glassOpacity: Double? = nil) throws -> AppViewModel {
+    private func makeSUT(
+        themeID: String? = nil,
+        barStyle: String? = nil,
+        terminalBackground: String? = nil,
+        glassOpacity: Double? = nil,
+        configure: (inout StoreSnapshot) -> Void = { _ in }
+    ) throws -> AppViewModel {
         let vm = AppViewModel()
         var snapshot = vm.makeSnapshot()
         snapshot.themeID = themeID
         snapshot.barStyle = barStyle
         snapshot.glassOpacity = glassOpacity
         snapshot.terminalBackground = terminalBackground
+        snapshot.terminalCustomBackground = nil
+        snapshot.terminalTextColor = nil
+        snapshot.terminalFontFamily = nil
+        snapshot.recentTerminalColors = nil
+        configure(&snapshot)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("codestation-themes-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
@@ -221,5 +232,166 @@ final class AppViewModelThemesTests: XCTestCase {
         XCTAssertNil(snapshot.themeID)
         XCTAssertNil(snapshot.barStyle)
         XCTAssertNil(snapshot.terminalBackground)
+        XCTAssertNil(snapshot.terminalCustomBackground)
+        XCTAssertNil(snapshot.terminalTextColor)
+        XCTAssertNil(snapshot.terminalFontFamily)
+        XCTAssertNil(snapshot.recentTerminalColors)
+    }
+
+    // MARK: - Custom terminal colors
+
+    func testTerminalCustomizationsStartEmpty() throws {
+        let vm = try makeSUT()
+
+        XCTAssertNil(vm.terminalCustomBackground)
+        XCTAssertNil(vm.terminalTextColor)
+        XCTAssertNil(vm.terminalFontFamily)
+        XCTAssertEqual(vm.recentTerminalColors, [])
+    }
+
+    func testPickingABackgroundColorSwitchesToCustom() throws {
+        let vm = try makeSUT(terminalBackground: "light")
+
+        vm.setTerminalCustomBackground("#102a43")
+
+        XCTAssertEqual(vm.terminalBackgroundMode, .custom)
+        XCTAssertEqual(vm.terminalCustomBackground, "#102A43")
+        XCTAssertEqual(vm.terminalPalette.background, "#102A43")
+        XCTAssertEqual(vm.terminalPalette.foreground, TerminalPalette.dark.foreground)
+    }
+
+    func testInvalidBackgroundColorIsIgnored() throws {
+        let vm = try makeSUT(terminalBackground: "light")
+
+        vm.setTerminalCustomBackground("not a color")
+
+        XCTAssertEqual(vm.terminalBackgroundMode, .light)
+        XCTAssertNil(vm.terminalCustomBackground)
+    }
+
+    func testPickingCustomFirstKeepsTheColorOnScreen() throws {
+        let vm = try makeSUT(themeID: "forest", terminalBackground: "theme")
+        let before = vm.terminalPalette
+
+        vm.setTerminalBackgroundMode(.custom)
+
+        XCTAssertEqual(vm.terminalCustomBackground, "#101A15")
+        XCTAssertEqual(vm.terminalPalette.background.uppercased(), before.background.uppercased())
+    }
+
+    func testPickingCustomAgainRestoresTheLastCustomColor() throws {
+        let vm = try makeSUT()
+        vm.setTerminalCustomBackground("#102A43")
+
+        vm.setTerminalBackgroundMode(.light)
+        vm.setTerminalBackgroundMode(.custom)
+
+        XCTAssertEqual(vm.terminalPalette.background, "#102A43")
+    }
+
+    func testTextColorOverridesAndAutomaticRestores() throws {
+        let vm = try makeSUT(terminalBackground: "dark")
+
+        vm.setTerminalTextColor("#ffd166")
+        XCTAssertEqual(vm.terminalTextColor, "#FFD166")
+        XCTAssertEqual(vm.terminalPalette.foreground, "#FFD166")
+        XCTAssertEqual(vm.terminalPalette.background, TerminalPalette.dark.background)
+
+        vm.setTerminalTextColor(nil)
+        XCTAssertNil(vm.terminalTextColor)
+        XCTAssertEqual(vm.terminalPalette, .dark)
+    }
+
+    func testInvalidTextColorIsIgnored() throws {
+        let vm = try makeSUT()
+        vm.setTerminalTextColor("#FFD166")
+
+        vm.setTerminalTextColor("yellowish")
+
+        XCTAssertEqual(vm.terminalTextColor, "#FFD166")
+    }
+
+    func testFontFamilyIsKeptAndTheDefaultClearsIt() throws {
+        let vm = try makeSUT()
+
+        vm.setTerminalFontFamily("PT Mono")
+        XCTAssertEqual(vm.terminalFontFamily, "PT Mono")
+
+        vm.setTerminalFontFamily(TerminalFont.defaultFamily)
+        XCTAssertNil(vm.terminalFontFamily)
+    }
+
+    func testBoardsReadTheTerminalFont() throws {
+        let vm = try makeSUT()
+        vm.setTerminalFontFamily("PT Mono")
+        let environment = vm.addEnvironment(name: "Fonts")
+
+        let board = vm.boardViewModel(for: environment)
+
+        XCTAssertEqual(board.getTerminalFontFamily?(), "PT Mono")
+    }
+
+    // MARK: - Recent terminal colors
+
+    func testRecentColorsKeepTheLastFiveNewestFirst() throws {
+        let vm = try makeSUT()
+
+        for color in ["#000001", "#000002", "#000003", "#000004", "#000005", "#000006"] {
+            vm.rememberTerminalColor(color)
+        }
+
+        XCTAssertEqual(vm.recentTerminalColors, ["#000006", "#000005", "#000004", "#000003", "#000002"])
+    }
+
+    func testUsingARecentColorAgainMovesItToTheFront() throws {
+        let vm = try makeSUT()
+        for color in ["#000001", "#000002", "#000003"] {
+            vm.rememberTerminalColor(color)
+        }
+
+        vm.rememberTerminalColor("#000001")
+
+        XCTAssertEqual(vm.recentTerminalColors, ["#000001", "#000003", "#000002"])
+    }
+
+    func testRecentColorsIgnoreSpellingAndInvalidColors() throws {
+        let vm = try makeSUT()
+
+        vm.rememberTerminalColor("#abcdef")
+        vm.rememberTerminalColor("ABCDEF")
+        vm.rememberTerminalColor("nope")
+
+        XCTAssertEqual(vm.recentTerminalColors, ["#ABCDEF"])
+    }
+
+    func testTerminalCustomizationsAreSaved() throws {
+        let vm = try makeSUT()
+        vm.setTerminalCustomBackground("#102A43")
+        vm.setTerminalTextColor("#FFD166")
+        vm.setTerminalFontFamily("PT Mono")
+        vm.rememberTerminalColor("#102A43")
+
+        let snapshot = vm.makeSnapshot()
+
+        XCTAssertEqual(snapshot.terminalBackground, "custom")
+        XCTAssertEqual(snapshot.terminalCustomBackground, "#102A43")
+        XCTAssertEqual(snapshot.terminalTextColor, "#FFD166")
+        XCTAssertEqual(snapshot.terminalFontFamily, "PT Mono")
+        XCTAssertEqual(snapshot.recentTerminalColors, ["#102A43"])
+    }
+
+    func testTerminalCustomizationsAreRestored() throws {
+        let vm = try makeSUT(terminalBackground: "custom") { snapshot in
+            snapshot.terminalCustomBackground = "#102a43"
+            snapshot.terminalTextColor = "#FFD166"
+            snapshot.terminalFontFamily = "PT Mono"
+            snapshot.recentTerminalColors = ["#000001", "bad", "#000002", "#000003", "#000004", "#000005", "#000006"]
+        }
+
+        XCTAssertEqual(vm.terminalBackgroundMode, .custom)
+        XCTAssertEqual(vm.terminalPalette.background, "#102A43")
+        XCTAssertEqual(vm.terminalPalette.foreground, "#FFD166")
+        XCTAssertEqual(vm.terminalFontFamily, "PT Mono")
+        XCTAssertEqual(vm.recentTerminalColors, ["#000001", "#000002", "#000003", "#000004", "#000005"])
     }
 }

@@ -41,6 +41,10 @@ class AppViewModel {
     private(set) var barStyle: BarStyle = .liquidGlass
     private(set) var glassOpacity: Double = BarStyle.defaultGlassOpacity
     private(set) var terminalBackgroundMode: TerminalBackgroundMode = .dark
+    private(set) var terminalCustomBackground: String?
+    private(set) var terminalTextColor: String?
+    private(set) var terminalFontFamily: String?
+    private(set) var recentTerminalColors: [String] = []
     var skipCloseConfirmation: Bool = false
     var closeTerminalRequested = false
     var isModalOpen = false
@@ -506,7 +510,12 @@ class AppViewModel {
     }
 
     var terminalPalette: TerminalPalette {
-        TerminalPalette.palette(mode: terminalBackgroundMode, theme: theme)
+        TerminalPalette.palette(
+            mode: terminalBackgroundMode,
+            theme: theme,
+            customBackground: terminalCustomBackground,
+            textColor: terminalTextColor
+        )
     }
 
     // Read from the user defaults because the app's own appearance is forced
@@ -550,16 +559,62 @@ class AppViewModel {
         scheduleSave()
     }
 
+    // Custom starts from the color already on screen, so picking it changes
+    // nothing until the user picks a color.
     func setTerminalBackgroundMode(_ mode: TerminalBackgroundMode) {
         guard terminalBackgroundMode != mode else { return }
+        if mode == .custom, terminalCustomBackground == nil {
+            terminalCustomBackground = AppColors.normalizedHex(terminalPalette.background)
+        }
         terminalBackgroundMode = mode
         applyTerminalPalette()
+        scheduleSave()
+    }
+
+    func setTerminalCustomBackground(_ hex: String) {
+        guard let color = AppColors.normalizedHex(hex) else { return }
+        guard terminalCustomBackground != color || terminalBackgroundMode != .custom else { return }
+        terminalCustomBackground = color
+        terminalBackgroundMode = .custom
+        applyTerminalPalette()
+        scheduleSave()
+    }
+
+    /// nil goes back to the text color of the background in use.
+    func setTerminalTextColor(_ hex: String?) {
+        let color = hex.flatMap(AppColors.normalizedHex)
+        guard hex == nil || color != nil, terminalTextColor != color else { return }
+        terminalTextColor = color
+        applyTerminalPalette()
+        scheduleSave()
+    }
+
+    /// nil or the default family both mean the default font.
+    func setTerminalFontFamily(_ family: String?) {
+        let picked = family == TerminalFont.defaultFamily ? nil : family
+        guard terminalFontFamily != picked else { return }
+        terminalFontFamily = picked
+        applyTerminalFont()
+        scheduleSave()
+    }
+
+    func rememberTerminalColor(_ hex: String) {
+        guard let color = AppColors.normalizedHex(hex), recentTerminalColors.first != color else { return }
+        recentTerminalColors = Array(
+            ([color] + recentTerminalColors.filter { $0 != color }).prefix(TerminalPalette.recentColorsLimit)
+        )
         scheduleSave()
     }
 
     func applyTerminalPalette() {
         for boardVM in boardViewModels.values {
             boardVM.applyTerminalPalette()
+        }
+    }
+
+    func applyTerminalFont() {
+        for boardVM in boardViewModels.values {
+            boardVM.applyTerminalFont()
         }
     }
 
@@ -727,6 +782,7 @@ class AppViewModel {
             self?.accountConfigDirectory(forEnvironmentID: environmentID)
         }
         boardVM.getTerminalPalette = { [weak self] in self?.terminalPalette }
+        boardVM.getTerminalFontFamily = { [weak self] in self?.terminalFontFamily }
         boardVM.onAddPromptButton = { [weak self] button in
             self?.promptButtons.append(button)
             self?.scheduleSave()
@@ -950,7 +1006,11 @@ class AppViewModel {
             themeID: themeID,
             barStyle: barStyle.rawValue,
             glassOpacity: glassOpacity,
-            terminalBackground: terminalBackgroundMode.rawValue
+            terminalBackground: terminalBackgroundMode.rawValue,
+            terminalCustomBackground: terminalCustomBackground,
+            terminalTextColor: terminalTextColor,
+            terminalFontFamily: terminalFontFamily,
+            recentTerminalColors: recentTerminalColors
         )
     }
 
@@ -1020,6 +1080,12 @@ class AppViewModel {
         barStyle = snapshot.barStyle.flatMap(BarStyle.init(rawValue:)) ?? .liquidGlass
         glassOpacity = BarStyle.glassOpacity(stored: snapshot.glassOpacity)
         terminalBackgroundMode = snapshot.terminalBackground.flatMap(TerminalBackgroundMode.init(rawValue:)) ?? .dark
+        terminalCustomBackground = snapshot.terminalCustomBackground.flatMap(AppColors.normalizedHex)
+        terminalTextColor = snapshot.terminalTextColor.flatMap(AppColors.normalizedHex)
+        terminalFontFamily = snapshot.terminalFontFamily
+        recentTerminalColors = Array(
+            (snapshot.recentTerminalColors ?? []).compactMap(AppColors.normalizedHex).prefix(TerminalPalette.recentColorsLimit)
+        )
 
         // Pre-create board VMs with pending restores
         for envSnapshot in snapshot.environments {

@@ -29,6 +29,7 @@ class TerminalSessionViewModel {
     var getPromptButtons: (() -> [PromptButton])?
     var getAccountConfigDirectory: (() -> String?)?
     var getTerminalPalette: (() -> TerminalPalette?)?
+    var getTerminalFontFamily: (() -> String?)?
     var accountFileDirectory = SessionAccountFile.defaultDirectory
     var promptButtonsCollapsed: Bool = true
 
@@ -154,6 +155,16 @@ class TerminalSessionViewModel {
     func applyTerminalPalette() {
         guard let script = terminalThemeScript else { return }
         webView?.evaluateJavaScript(script) { _, _ in }
+    }
+
+    var terminalFontScript: String {
+        let css = TerminalFont.cssFontFamily(getTerminalFontFamily?())
+        let data = (try? JSONEncoder().encode(css)) ?? Data("\"\"".utf8)
+        return "window.setFontFamily(\(String(decoding: data, as: UTF8.self)))"
+    }
+
+    func applyTerminalFont() {
+        webView?.evaluateJavaScript(terminalFontScript) { _, _ in }
     }
 
     func setFontSize(_ size: CGFloat) {

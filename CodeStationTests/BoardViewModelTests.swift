@@ -538,4 +538,11 @@ final class BoardViewModelTests: XCTestCase {
         let session = vm.addSession()!
         XCTAssertNotNil(vm.viewModel(for: session).terminalThemeScript)
     }
+
+    func testSessionViewModelsReadTheBoardTerminalFont() {
+        let vm = makeSUT()
+        vm.getTerminalFontFamily = { "PT Mono" }
+        let session = vm.addSession()!
+        XCTAssertTrue(vm.viewModel(for: session).terminalFontScript.contains("PT Mono"))
+    }
 }

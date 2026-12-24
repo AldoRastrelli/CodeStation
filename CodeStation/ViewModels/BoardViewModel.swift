@@ -28,6 +28,7 @@ class BoardViewModel {
     var getPromptButtons: (() -> [PromptButton])?
     var getAccountConfigDirectory: (() -> String?)?
     var getTerminalPalette: (() -> TerminalPalette?)?
+    var getTerminalFontFamily: (() -> String?)?
     var onAddPromptButton: ((PromptButton) -> Void)?
     var onUpdatePromptButton: ((PromptButton) -> Void)?
     var onDeletePromptButton: ((UUID) -> Void)?
@@ -68,6 +69,12 @@ class BoardViewModel {
     func applyTerminalPalette() {
         for sessionVM in sessionViewModels.values {
             sessionVM.applyTerminalPalette()
+        }
+    }
+
+    func applyTerminalFont() {
+        for sessionVM in sessionViewModels.values {
+            sessionVM.applyTerminalFont()
         }
     }
 
@@ -262,6 +269,7 @@ class BoardViewModel {
         sessionVM.getPromptButtons = getPromptButtons
         sessionVM.getAccountConfigDirectory = getAccountConfigDirectory
         sessionVM.getTerminalPalette = getTerminalPalette
+        sessionVM.getTerminalFontFamily = getTerminalFontFamily
         sessionVM.onStateChanged = { [weak self] in
             self?.onStateChanged?()
         }
