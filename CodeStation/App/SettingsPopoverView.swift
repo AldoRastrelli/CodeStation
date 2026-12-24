@@ -143,7 +143,6 @@ struct SettingsWindowView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(Strings.Notifications.sectionTitle)
         .padding(Constants.contentPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
