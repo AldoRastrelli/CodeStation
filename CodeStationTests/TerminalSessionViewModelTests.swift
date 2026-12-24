@@ -19,6 +19,28 @@ final class TerminalSessionViewModelTests: XCTestCase {
         XCTAssertTrue(vm.promptButtonsCollapsed)
     }
 
+    // MARK: - Terminal dropped on the web view
+
+    func testSettingTheWebViewRoutesItsDropsToTheViewModel() {
+        let vm = makeSUT()
+        let dragged = UUID()
+        var received: [UUID] = []
+        vm.onSessionDropped = { received.append($0); return true }
+        let webView = TerminalWebView(frame: .zero, configuration: WKWebViewConfiguration())
+
+        vm.webView = webView
+
+        XCTAssertEqual(webView.onSessionDropped?(dragged), true)
+        XCTAssertEqual(received, [dragged])
+    }
+
+    func testAWebViewDropIsRefusedWhileNothingHandlesIt() {
+        let vm = makeSUT()
+        let webView = TerminalWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        vm.webView = webView
+        XCTAssertEqual(webView.onSessionDropped?(UUID()), false)
+    }
+
     // MARK: - Update Directory
 
     func testUpdateDirectorySetsCurrentDirectory() {

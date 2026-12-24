@@ -828,4 +828,76 @@ final class AppViewModelAccountsTests: XCTestCase {
 
         XCTAssertEqual(loginCount, 1)
     }
+
+    // MARK: - Sidebar layout signature
+
+    func testLayoutSignatureIsStableWhileNothingMoves() {
+        let vm = makeSUT()
+        let env = vm.addEnvironment(name: "Casita")
+        let before = vm.sidebarLayoutSignature
+
+        vm.renameEnvironment(env, to: "Casa")
+
+        XCTAssertEqual(vm.sidebarLayoutSignature, before)
+    }
+
+    func testLayoutSignatureChangesWhenAGroupIsShownOrHidden() {
+        let vm = makeSUT()
+        let before = vm.sidebarLayoutSignature
+
+        vm.setShowsGroup(vm.defaultAccount, true)
+
+        XCTAssertNotEqual(vm.sidebarLayoutSignature, before)
+    }
+
+    func testLayoutSignatureChangesWhenAGroupCollapses() {
+        let vm = makeSUT()
+        vm.setShowsGroup(vm.defaultAccount, true)
+        let before = vm.sidebarLayoutSignature
+
+        vm.setAccountExpanded(vm.defaultAccount, expanded: false)
+
+        XCTAssertNotEqual(vm.sidebarLayoutSignature, before)
+    }
+
+    func testLayoutSignatureChangesWhenAFolderChangesAccount() throws {
+        let vm = makeSUT()
+        let personal = try XCTUnwrap(vm.addAccount(name: "Personal", configDirectory: configDirectory("personal")))
+        let folder = vm.addFolder(name: "Work")
+        let before = vm.sidebarLayoutSignature
+
+        XCTAssertTrue(vm.moveFolder(folder, toAccount: personal))
+
+        XCTAssertNotEqual(vm.sidebarLayoutSignature, before)
+    }
+
+    func testLayoutSignatureChangesWhenAFolderCollapses() {
+        let vm = makeSUT()
+        let folder = vm.addFolder(name: "Work")
+        let before = vm.sidebarLayoutSignature
+
+        vm.setFolderExpanded(folder, expanded: !folder.isExpanded)
+
+        XCTAssertNotEqual(vm.sidebarLayoutSignature, before)
+    }
+
+    func testLayoutSignatureChangesWhenAnEnvironmentIsAddedMovedOrReordered() {
+        let vm = makeSUT()
+        let folder = vm.addFolder(name: "Work")
+        let empty = vm.sidebarLayoutSignature
+
+        let first = vm.addEnvironment(name: "First")
+        let second = vm.addEnvironment(name: "Second")
+        let added = vm.sidebarLayoutSignature
+        XCTAssertNotEqual(added, empty)
+
+        vm.moveEnvironment(first, toFolder: folder.id)
+        let moved = vm.sidebarLayoutSignature
+        XCTAssertNotEqual(moved, added)
+
+        vm.moveEnvironment(second, toFolder: folder.id)
+        let both = vm.sidebarLayoutSignature
+        vm.moveEnvironment(from: IndexSet(integer: 1), to: 0, inFolder: folder.id)
+        XCTAssertNotEqual(vm.sidebarLayoutSignature, both)
+    }
 }

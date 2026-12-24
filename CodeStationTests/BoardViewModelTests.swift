@@ -292,6 +292,61 @@ final class BoardViewModelTests: XCTestCase {
         XCTAssertFalse(result)
     }
 
+    func testSwapSessionsByTargetID() {
+        let vm = makeSUT()
+        let s1 = vm.addSession()!
+        let s2 = vm.addSession()!
+        let s3 = vm.addSession()!
+
+        XCTAssertTrue(vm.swapSessions(sourceID: s1.id, targetID: s3.id))
+        XCTAssertEqual(s1.gridIndex, 2)
+        XCTAssertEqual(s2.gridIndex, 1)
+        XCTAssertEqual(s3.gridIndex, 0)
+    }
+
+    func testSwapSessionsByTargetIDReportsTheChange() {
+        let vm = makeSUT()
+        let s1 = vm.addSession()!
+        let s2 = vm.addSession()!
+        var changes = 0
+        vm.onStateChanged = { changes += 1 }
+
+        XCTAssertTrue(vm.swapSessions(sourceID: s1.id, targetID: s2.id))
+        XCTAssertEqual(changes, 1)
+    }
+
+    func testSwapSessionsByTargetIDWithItselfReturnsFalse() {
+        let vm = makeSUT()
+        let session = vm.addSession()!
+        XCTAssertFalse(vm.swapSessions(sourceID: session.id, targetID: session.id))
+        XCTAssertEqual(session.gridIndex, 0)
+    }
+
+    func testSwapSessionsByTargetIDWithUnknownSessionsReturnsFalse() {
+        let vm = makeSUT()
+        let session = vm.addSession()!
+        XCTAssertFalse(vm.swapSessions(sourceID: UUID(), targetID: session.id))
+        XCTAssertFalse(vm.swapSessions(sourceID: session.id, targetID: UUID()))
+        XCTAssertEqual(session.gridIndex, 0)
+    }
+
+    func testATerminalDroppedOnAnotherSwapsThem() {
+        let vm = makeSUT()
+        let s1 = vm.addSession()!
+        let s2 = vm.addSession()!
+
+        let accepted = vm.viewModel(for: s2).onSessionDropped?(s1.id)
+        XCTAssertEqual(accepted, true)
+        XCTAssertEqual(s1.gridIndex, 1)
+        XCTAssertEqual(s2.gridIndex, 0)
+    }
+
+    func testATerminalDroppedOnItselfIsRefused() {
+        let vm = makeSUT()
+        let session = vm.addSession()!
+        XCTAssertEqual(vm.viewModel(for: session).onSessionDropped?(session.id), false)
+    }
+
     // MARK: - Unseen Notifications
 
     func testHasUnseenNotificationWhenEmpty() {

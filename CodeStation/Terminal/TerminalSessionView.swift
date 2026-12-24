@@ -7,13 +7,19 @@ import AppKit
 /// line/document boundary) and handles them internally, so they never reach the
 /// macOS menu bar. Overriding performKeyEquivalent lets the menu take priority.
 ///
-/// Also opts out of NSView drag-type registration so that terminal-reorder drags
-/// started on a sibling terminal header propagate up to the enclosing SwiftUI
-/// .dropDestination instead of being swallowed by WKWebView.
+/// It is also the drop target for a terminal dragged by its header. AppKit
+/// offers a drag to the view under the pointer and then to its superviews.
+/// SwiftUI's drop destinations are sibling views below the web view, so over
+/// the terminal itself nothing else can take the drop.
 class TerminalWebView: WKWebView {
+    static let sessionDragTypes: [NSPasteboard.PasteboardType] = [.string]
+
+    var onSessionDropped: ((UUID) -> Bool)?
+
     override init(frame frameRect: CGRect, configuration: WKWebViewConfiguration) {
         super.init(frame: frameRect, configuration: configuration)
-        unregisterDraggedTypes()
+        super.unregisterDraggedTypes()
+        super.registerForDraggedTypes(Self.sessionDragTypes)
     }
 
     @available(*, unavailable)
@@ -21,9 +27,48 @@ class TerminalWebView: WKWebView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {
-        // No-op: SwiftUI parents own drag-and-drop for terminal reordering.
+    // WebKit registers the page for files, links and text. A terminal takes
+    // none of those, only another terminal.
+    override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {}
+
+    override func unregisterDraggedTypes() {}
+
+    static func draggedSessionID(on pasteboard: NSPasteboard) -> UUID? {
+        pasteboard.string(forType: .string).flatMap { UUID(uuidString: $0) }
     }
+
+    // SwiftUI provides the dragged text lazily, so it is only read on the
+    // drop and not on every pointer move.
+    func sessionDragOperation(for pasteboard: NSPasteboard) -> NSDragOperation {
+        onSessionDropped != nil && pasteboard.availableType(from: Self.sessionDragTypes) != nil ? .move : []
+    }
+
+    func acceptSessionDrop(from pasteboard: NSPasteboard) -> Bool {
+        guard let sourceID = Self.draggedSessionID(on: pasteboard) else { return false }
+        return onSessionDropped?(sourceID) ?? false
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        sessionDragOperation(for: sender.draggingPasteboard)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        sessionDragOperation(for: sender.draggingPasteboard)
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {}
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        sessionDragOperation(for: sender.draggingPasteboard) != []
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        acceptSessionDrop(from: sender.draggingPasteboard)
+    }
+
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) {}
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {}
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -55,25 +100,92 @@ class MessageHandlerRelay: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// The view SwiftUI owns for one place a terminal is shown in. The web view
+/// outlives it and is handed from host to host.
+final class TerminalHostView: NSView {
+    weak var coordinator: TerminalSessionView.Coordinator?
+
+    func mount(_ webView: WKWebView) {
+        webView.frame = bounds
+        addSubview(webView)
+    }
+
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        super.resizeSubviews(withOldSize: oldSize)
+        for subview in subviews {
+            subview.frame = bounds
+        }
+    }
+}
+
+/// The hosts SwiftUI has made for one terminal, oldest first. On a layout
+/// change SwiftUI makes the new host before it removes the old one, and it
+/// can make one that it discards in the same pass. A view has one superview,
+/// so when the host holding the web view goes away the web view has to move
+/// to the newest host that is left.
+struct TerminalHostStack {
+    private struct Entry {
+        weak var host: TerminalHostView?
+    }
+
+    private var entries: [Entry] = []
+
+    var newest: TerminalHostView? {
+        entries.last { $0.host != nil }?.host
+    }
+
+    mutating func add(_ host: TerminalHostView) {
+        remove(host)
+        entries.append(Entry(host: host))
+    }
+
+    mutating func remove(_ host: TerminalHostView) {
+        entries.removeAll { $0.host == nil || $0.host === host }
+    }
+}
+
 struct TerminalSessionView: NSViewRepresentable {
     let viewModel: TerminalSessionViewModel
 
-    func makeNSView(context: Context) -> WKWebView {
+    func makeNSView(context: Context) -> TerminalHostView {
         let coordinator = context.coordinator
         coordinator.viewModel = viewModel
 
-        // Reuse the existing WKWebView when the layout changes (e.g. switching between
-        // single-row and grid). Without this, every layout transition destroys the view
-        // and restarts the PTY, losing all terminal history.
-        if let existing = viewModel.webView {
-            viewModel.messageHandlerRelay?.coordinator = coordinator
-            coordinator.webView = existing
-            coordinator.adoptExistingPTY(viewModel.pty)
-            return existing
-        }
+        let host = TerminalHostView()
+        host.coordinator = coordinator
+        viewModel.hosts.add(host)
 
+        // The web view is made once and kept by the view model. Making a new
+        // one on every layout change would restart the PTY and lose the
+        // terminal's history.
+        if viewModel.webView == nil {
+            viewModel.webView = makeWebView()
+        }
+        Self.attach(viewModel, to: host)
+        return host
+    }
+
+    func updateNSView(_ nsView: TerminalHostView, context: Context) {}
+
+    static func dismantleNSView(_ nsView: TerminalHostView, coordinator: Coordinator) {
+        guard let viewModel = coordinator.viewModel else { return }
+        viewModel.hosts.remove(nsView)
+        guard viewModel.webView?.superview === nsView, let next = viewModel.hosts.newest else { return }
+        attach(viewModel, to: next)
+    }
+
+    /// Puts the terminal's web view in `host` and routes its messages and
+    /// its PTY output to that host's coordinator.
+    static func attach(_ viewModel: TerminalSessionViewModel, to host: TerminalHostView) {
+        guard let webView = viewModel.webView, let coordinator = host.coordinator else { return }
+        viewModel.messageHandlerRelay?.coordinator = coordinator
+        coordinator.webView = webView
+        coordinator.adoptExistingPTY(viewModel.pty)
+        host.mount(webView)
+    }
+
+    private func makeWebView() -> WKWebView {
         let relay = MessageHandlerRelay()
-        relay.coordinator = coordinator
         viewModel.messageHandlerRelay = relay
 
         let config = WKWebViewConfiguration()
@@ -87,17 +199,12 @@ struct TerminalSessionView: NSViewRepresentable {
         let webView = TerminalWebView(frame: .zero, configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
 
-        coordinator.webView = webView
-        viewModel.webView = webView
-
         if let htmlURL = Bundle.main.url(forResource: "terminal", withExtension: "html") {
             webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
         }
 
         return webView
     }
-
-    func updateNSView(_ nsView: WKWebView, context: Context) {}
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -175,7 +282,7 @@ struct TerminalSessionView: NSViewRepresentable {
             }
         }
 
-        // MARK: PTY adoption (layout change reuse path)
+        // MARK: PTY adoption (the web view moved to this coordinator's host)
 
         func adoptExistingPTY(_ pty: TerminalPTY?) {
             guard let pty = pty else { return }

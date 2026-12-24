@@ -57,6 +57,7 @@
 		AT0020 /* FolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0020 /* FolderTests.swift */; };
 		AT0023 /* AccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0023 /* AccountTests.swift */; };
 		AT0029 /* ClaudeAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0029 /* ClaudeAuthTests.swift */; };
+		AT0030 /* StaleRowSweeperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0030 /* StaleRowSweeperTests.swift */; };
 		AT0021 /* SettingsBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0021 /* SettingsBackupTests.swift */; };
 		AT0004 /* NotificationSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0004 /* NotificationSettingsTests.swift */; };
 		AT0005 /* PromptButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0005 /* PromptButtonTests.swift */; };
@@ -152,6 +153,7 @@
 		BT0020 /* FolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderTests.swift; sourceTree = "<group>"; };
 		BT0023 /* AccountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTests.swift; sourceTree = "<group>"; };
 		BT0029 /* ClaudeAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAuthTests.swift; sourceTree = "<group>"; };
+		BT0030 /* StaleRowSweeperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaleRowSweeperTests.swift; sourceTree = "<group>"; };
 		BT0021 /* SettingsBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBackupTests.swift; sourceTree = "<group>"; };
 		BT0004 /* NotificationSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsTests.swift; sourceTree = "<group>"; };
 		BT0005 /* PromptButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptButtonTests.swift; sourceTree = "<group>"; };
@@ -361,6 +363,7 @@
 				BT0020 /* FolderTests.swift */,
 				BT0023 /* AccountTests.swift */,
 				BT0029 /* ClaudeAuthTests.swift */,
+				BT0030 /* StaleRowSweeperTests.swift */,
 				BT0021 /* SettingsBackupTests.swift */,
 				BT0004 /* NotificationSettingsTests.swift */,
 				BT0005 /* PromptButtonTests.swift */,
@@ -551,6 +554,7 @@
 				AT0020 /* FolderTests.swift in Sources */,
 				AT0023 /* AccountTests.swift in Sources */,
 				AT0029 /* ClaudeAuthTests.swift in Sources */,
+				AT0030 /* StaleRowSweeperTests.swift in Sources */,
 				AT0021 /* SettingsBackupTests.swift in Sources */,
 				AT0004 /* NotificationSettingsTests.swift in Sources */,
 				AT0005 /* PromptButtonTests.swift in Sources */,

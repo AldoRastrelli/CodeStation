@@ -12,11 +12,20 @@ class TerminalSessionViewModel {
     var session: TerminalSession
     var pty: TerminalPTY?
     // Strong reference so the WKWebView survives layout changes (e.g. single-row <-> grid).
-    var webView: WKWebView?
+    var webView: WKWebView? {
+        didSet {
+            (webView as? TerminalWebView)?.onSessionDropped = { [weak self] sourceID in
+                self?.onSessionDropped?(sourceID) ?? false
+            }
+        }
+    }
     var messageHandlerRelay: MessageHandlerRelay?
+    @ObservationIgnored var hosts = TerminalHostStack()
     var fontSize: CGFloat = AppViewModel.defaultFontSize
     var onStateChanged: (() -> Void)?
     var onNotificationFired: (() -> Void)?
+    // Another terminal was dragged by its header and dropped on this one.
+    var onSessionDropped: ((UUID) -> Bool)?
     // Bumped to pulse the header when a notification lands while the user is
     // already viewing this terminal (no persistent highlight in that case).
     var attentionPulse: Int = 0

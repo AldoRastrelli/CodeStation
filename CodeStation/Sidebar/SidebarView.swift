@@ -16,6 +16,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .background(StaleRowSweeper(layout: viewModel.sidebarLayoutSignature))
         // Dropping anywhere on the sidebar background moves an environment out
         // to the top level, so an environment can leave a folder even when no
         // top-level rows exist to drop onto.
@@ -42,6 +43,86 @@ struct SidebarView: View {
 
                 Spacer()
             }
+        }
+    }
+}
+
+/// Removes sidebar row views that the List's table no longer manages.
+///
+/// On macOS 26 and 27 the List can leave the old view of the selected row
+/// behind when that row is rebuilt or moved (its group is shown or hidden,
+/// its folder changes account). The leftover sits on top of the real row
+/// until the rows shift, and then shows as a second copy of it.
+struct StaleRowSweeper: NSViewRepresentable {
+    /// Any value that changes when the rows do. A new value asks for a sweep.
+    let layout: Int
+
+    static func staleRowViews(in table: NSTableView) -> [NSTableRowView] {
+        table.subviews
+            .compactMap { $0 as? NSTableRowView }
+            .filter { table.row(for: $0) == -1 }
+    }
+
+    static func nearestTable(to view: NSView) -> NSTableView? {
+        for ancestor in sequence(first: view.superview, next: { $0?.superview }) {
+            guard let ancestor else { break }
+            if let table = firstTable(in: ancestor) { return table }
+        }
+        return nil
+    }
+
+    private static func firstTable(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for subview in view.subviews {
+            if let table = firstTable(in: subview) { return table }
+        }
+        return nil
+    }
+
+    func makeNSView(context: Context) -> SweeperView {
+        SweeperView()
+    }
+
+    func updateNSView(_ nsView: SweeperView, context: Context) {
+        nsView.scheduleSweep()
+    }
+
+    final class SweeperView: NSView {
+        private enum Constants {
+            // Longer than the table's own row animations, so a row that is
+            // still sliding out is not cut short.
+            static let settleDelay: TimeInterval = 0.5
+        }
+
+        private var resizeObserver: NSObjectProtocol?
+        private var pendingSweep: DispatchWorkItem?
+
+        deinit {
+            resizeObserver.map(NotificationCenter.default.removeObserver)
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            resizeObserver.map(NotificationCenter.default.removeObserver)
+            resizeObserver = window.map { window in
+                NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { [weak self] _ in
+                    self?.scheduleSweep()
+                }
+            }
+            scheduleSweep()
+        }
+
+        /// Must be called on the main thread.
+        func scheduleSweep() {
+            pendingSweep?.cancel()
+            let sweep = DispatchWorkItem { [weak self] in self?.sweep() }
+            pendingSweep = sweep
+            DispatchQueue.main.asyncAfter(deadline: .now() + Constants.settleDelay, execute: sweep)
+        }
+
+        private func sweep() {
+            guard let table = StaleRowSweeper.nearestTable(to: self) else { return }
+            StaleRowSweeper.staleRowViews(in: table).forEach { $0.removeFromSuperview() }
         }
     }
 }
