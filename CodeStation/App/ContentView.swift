@@ -103,6 +103,8 @@ struct ContentView: View {
                 } label: {
                     Label(Strings.Settings.windowTitle, systemImage: Strings.Icons.account)
                         .labelStyle(.titleAndIcon)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(appearance.accentColor)
                 }
                 .help(Strings.Settings.windowTitle)
             }
