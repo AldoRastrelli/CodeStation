@@ -102,7 +102,8 @@ private struct SidebarSectionContents: View {
 
 private struct SidebarGroupView: View {
     private enum Constants {
-        static let iconSize: CGFloat = 12
+        static let iconSize: CGFloat = 14
+        static let nameFont = Font.system(size: 15, weight: .semibold)
         static let spacing: CGFloat = 6
     }
 
@@ -141,6 +142,7 @@ private struct SidebarGroupView: View {
             if isEditing {
                 TextField(Strings.Accounts.namePlaceholder, text: $editedName)
                     .textFieldStyle(.plain)
+                    .font(Constants.nameFont)
                     .focused($isFieldFocused)
                     .onSubmit { commitRename() }
                     .onChange(of: isFieldFocused) { _, focused in
@@ -148,6 +150,8 @@ private struct SidebarGroupView: View {
                     }
             } else {
                 Text(account.name)
+                    .font(Constants.nameFont)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
             }
 
