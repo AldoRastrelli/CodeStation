@@ -3,10 +3,13 @@ import XCTest
 
 final class AppViewModelTests: XCTestCase {
 
-    // Note: AppViewModel's init() loads from disk and sets up observers.
-    // We test the public API behavior after initialization.
-
+    // AppViewModel's init() loads the test run's store, which other test
+    // classes in the same process also save to, so each test starts by
+    // emptying it.
     private func makeSUT() -> AppViewModel {
+        let store = PersistenceService.saveURL
+        precondition(store.path.contains(Strings.Persistence.testStoreDirPrefix), "Tests must never delete the real store")
+        try? FileManager.default.removeItem(at: store)
         return AppViewModel()
     }
 
@@ -35,7 +38,7 @@ final class AppViewModelTests: XCTestCase {
     // Zoom operates on the focused terminal's fontSize, not AppViewModel.fontSize.
 
     private func makeSUTWithFocusedTerminal() -> (AppViewModel, TerminalSessionViewModel) {
-        let vm = AppViewModel()
+        let vm = makeSUT()
         let env = vm.selectedEnvironment!
         let boardVM = vm.boardViewModel(for: env)
         let session = boardVM.addSession()!
