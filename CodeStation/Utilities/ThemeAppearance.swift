@@ -16,31 +16,6 @@ struct ThemeAppearance: Equatable {
     var colorScheme: ColorScheme { theme.isDark ? .dark : .light }
 }
 
-/// A gray pill, so a button stands out from the bar in every theme.
-struct BarButtonStyle: ButtonStyle {
-    private enum Constants {
-        static let horizontalPadding: CGFloat = 10
-        static let verticalPadding: CGFloat = 5
-        static let fillOpacity: Double = 0.28
-        static let pressedFillOpacity: Double = 0.45
-        static let disabledOpacity: Double = 0.5
-    }
-
-    @SwiftUI.Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, Constants.horizontalPadding)
-            .padding(.vertical, Constants.verticalPadding)
-            .background(
-                Color.gray.opacity(configuration.isPressed ? Constants.pressedFillOpacity : Constants.fillOpacity),
-                in: Capsule()
-            )
-            .opacity(isEnabled ? 1 : Constants.disabledOpacity)
-            .contentShape(Capsule())
-    }
-}
-
 private struct ThemeAppearanceKey: EnvironmentKey {
     static let defaultValue = ThemeAppearance(theme: AppTheme.dark[0], barStyle: .solid)
 }
@@ -88,5 +63,30 @@ struct SeeThroughWindow: NSViewRepresentable {
             guard let window else { return }
             SeeThroughWindow.configure(window, isSeeThrough: isSeeThrough)
         }
+    }
+}
+
+/// A gray pill, so a button stands out from the bar in every theme.
+struct BarButtonStyle: ButtonStyle {
+    private enum Constants {
+        static let horizontalPadding: CGFloat = 10
+        static let verticalPadding: CGFloat = 5
+        static let fillOpacity: Double = 0.28
+        static let pressedFillOpacity: Double = 0.45
+        static let disabledOpacity: Double = 0.5
+    }
+
+    @SwiftUI.Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, Constants.horizontalPadding)
+            .padding(.vertical, Constants.verticalPadding)
+            .background(
+                Color.gray.opacity(configuration.isPressed ? Constants.pressedFillOpacity : Constants.fillOpacity),
+                in: Capsule()
+            )
+            .opacity(isEnabled ? 1 : Constants.disabledOpacity)
+            .contentShape(Capsule())
     }
 }
