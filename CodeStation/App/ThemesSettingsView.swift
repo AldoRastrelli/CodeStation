@@ -3,12 +3,19 @@ import SwiftUI
 struct ThemesSettingsView: View {
     private enum Constants {
         static let contentPadding: CGFloat = 24
-        static let sectionSpacing: CGFloat = 18
+        static let sectionSpacing: CGFloat = 14
         static let swatchSpacing: CGFloat = 10
         static let sliderWidth: CGFloat = 200
+        static let optionSpacing: CGFloat = 6
+        static let colorRowSpacing: CGFloat = 18
+        static let recentSwatchSize: CGFloat = 20
+        static let recentSwatchSpacing: CGFloat = 8
+        static let rememberColorDelay: Duration = .milliseconds(800)
     }
 
     @Bindable var viewModel: AppViewModel
+    @State private var colorToRemember: String?
+    @State private var fontFamilies = TerminalFont.families(installed: TerminalFont.installedFixedPitchFamilies)
 
     var body: some View {
         ScrollView {
@@ -38,10 +45,104 @@ struct ThemesSettingsView: View {
                         }
                     }
                 }
+
+                terminalColors
+
+                if !viewModel.recentTerminalColors.isEmpty {
+                    recentColors
+                }
+
+                terminalFont
+
+                TerminalPreview(palette: viewModel.terminalPalette, fontFamily: viewModel.terminalFontFamily)
+                    .accessibilityLabel(Strings.Themes.previewTitle)
             }
             .padding(Constants.contentPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // A color well reports every step of a drag, so a color only counts
+        // as used once the user has stopped on it.
+        .task(id: colorToRemember) {
+            guard let color = colorToRemember else { return }
+            try? await Task.sleep(for: Constants.rememberColorDelay)
+            guard !Task.isCancelled else { return }
+            viewModel.rememberTerminalColor(color)
+        }
+    }
+
+    private var terminalColors: some View {
+        HStack(spacing: Constants.colorRowSpacing) {
+            ColorPicker(Strings.Themes.terminalBackgroundColor, selection: backgroundColor, supportsOpacity: false)
+            ColorPicker(Strings.Themes.terminalTextColor, selection: textColor, supportsOpacity: false)
+            if viewModel.terminalTextColor != nil {
+                Button(Strings.Themes.terminalTextAutomatic) {
+                    viewModel.setTerminalTextColor(nil)
+                }
+            }
+        }
+        .fixedSize()
+    }
+
+    private var recentColors: some View {
+        HStack(spacing: Constants.recentSwatchSpacing) {
+            Text(Strings.Themes.recentColorsTitle)
+            ForEach(viewModel.recentTerminalColors, id: \.self) { hex in
+                Menu {
+                    Button(Strings.Themes.useAsBackground) {
+                        viewModel.setTerminalCustomBackground(hex)
+                        viewModel.rememberTerminalColor(hex)
+                    }
+                    Button(Strings.Themes.useAsTextColor) {
+                        viewModel.setTerminalTextColor(hex)
+                        viewModel.rememberTerminalColor(hex)
+                    }
+                } label: {
+                    Image(nsImage: AppColors.swatchImage(hex: hex, diameter: Constants.recentSwatchSize))
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel(Strings.Themes.recentColorLabel(hex))
+            }
+        }
+    }
+
+    private var terminalFont: some View {
+        Picker(Strings.Themes.terminalFontTitle, selection: fontFamily) {
+            ForEach(TerminalFont.families(installed: fontFamilies + [fontFamily.wrappedValue]), id: \.self) { family in
+                Text(family).tag(family)
+            }
+        }
+        .fixedSize()
+    }
+
+    private var backgroundColor: Binding<Color> {
+        Binding(
+            get: { AppColors.color(hex: viewModel.terminalPalette.background) },
+            set: { pickColor($0, current: viewModel.terminalPalette.background) { viewModel.setTerminalCustomBackground($0) } }
+        )
+    }
+
+    private var textColor: Binding<Color> {
+        Binding(
+            get: { AppColors.color(hex: viewModel.terminalPalette.foreground) },
+            set: { pickColor($0, current: viewModel.terminalPalette.foreground) { viewModel.setTerminalTextColor($0) } }
+        )
+    }
+
+    // A color well also writes back the color it was given when it opens,
+    // which must not count as the user picking a custom color.
+    private func pickColor(_ color: Color, current: String, apply: (String) -> Void) {
+        guard let hex = AppColors.hex(from: NSColor(color)), hex != AppColors.normalizedHex(current) else { return }
+        apply(hex)
+        colorToRemember = hex
+    }
+
+    private var fontFamily: Binding<String> {
+        Binding(
+            get: { viewModel.terminalFontFamily ?? TerminalFont.defaultFamily },
+            set: { viewModel.setTerminalFontFamily($0) }
+        )
     }
 
     private var barStyle: Binding<BarStyle> {
@@ -83,7 +184,7 @@ struct ThemesSettingsView: View {
     }
 
     private func option<Control: View>(title: String, @ViewBuilder control: () -> Control) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Constants.optionSpacing) {
             Text(title)
                 .font(.headline)
             control()
@@ -91,6 +192,49 @@ struct ThemesSettingsView: View {
                 .labelsHidden()
                 .fixedSize()
         }
+    }
+}
+
+/// A few sample lines drawn with the terminal's colors and font.
+struct TerminalPreview: View {
+    private enum Constants {
+        static let fontSize: CGFloat = 12
+        static let lineSpacing: CGFloat = 4
+        static let padding: CGFloat = 12
+        static let cornerRadius: CGFloat = 8
+        static let borderOpacity: Double = 0.35
+        static let blue = "blue"
+        static let green = "green"
+        static let red = "red"
+    }
+
+    let palette: TerminalPalette
+    let fontFamily: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Constants.lineSpacing) {
+            Text(Strings.Themes.previewPath).foregroundColor(ansi(Constants.blue))
+                + Text(Strings.Themes.previewPrompt)
+                + Text(Strings.Themes.previewCommand)
+            Text(Strings.Themes.previewOutput)
+            Text(Strings.Themes.previewPassed).foregroundColor(ansi(Constants.green))
+            Text(Strings.Themes.previewFailed).foregroundColor(ansi(Constants.red))
+        }
+        .font(.custom(fontFamily ?? TerminalFont.defaultFamily, size: Constants.fontSize))
+        .foregroundStyle(AppColors.color(hex: palette.foreground))
+        .padding(Constants.padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColors.color(hex: palette.background))
+        .clipShape(RoundedRectangle(cornerRadius: Constants.cornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: Constants.cornerRadius)
+                .strokeBorder(Color.gray.opacity(Constants.borderOpacity))
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func ansi(_ name: String) -> Color {
+        AppColors.color(hex: palette.ansi[name] ?? palette.foreground)
     }
 }
 
