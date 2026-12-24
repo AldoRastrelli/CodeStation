@@ -5,7 +5,6 @@ struct ThemesSettingsView: View {
         static let contentPadding: CGFloat = 24
         static let sectionSpacing: CGFloat = 18
         static let swatchSpacing: CGFloat = 10
-        static let pickerWidth: CGFloat = 280
         static let sliderWidth: CGFloat = 200
     }
 
@@ -90,7 +89,7 @@ struct ThemesSettingsView: View {
             control()
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: Constants.pickerWidth)
+                .fixedSize()
         }
     }
 }
