@@ -228,9 +228,14 @@ class BoardViewModel {
     }
 
     func swapSessions(sourceID: UUID, targetGridIndex: Int) -> Bool {
-        guard let source = sessions.first(where: { $0.id == sourceID }),
-              let target = sessions.first(where: { $0.gridIndex == targetGridIndex }),
-              source.id != target.id else { return false }
+        guard let target = sessions.first(where: { $0.gridIndex == targetGridIndex }) else { return false }
+        return swapSessions(sourceID: sourceID, targetID: target.id)
+    }
+
+    func swapSessions(sourceID: UUID, targetID: UUID) -> Bool {
+        guard sourceID != targetID,
+              let source = sessions.first(where: { $0.id == sourceID }),
+              let target = sessions.first(where: { $0.id == targetID }) else { return false }
         let sourceIndex = source.gridIndex
         source.gridIndex = target.gridIndex
         target.gridIndex = sourceIndex
