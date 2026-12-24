@@ -42,6 +42,10 @@ struct CodeStationApp: App {
     @State private var notificationDelegate = NotificationDelegate()
     @State private var shortcutMonitor: Any?
 
+    init() {
+        TerminalFont.registerBundledFonts()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView(viewModel: viewModel)

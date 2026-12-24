@@ -17,6 +17,18 @@ struct ThemeAppearance: Equatable {
 }
 
 extension TerminalFont {
+    /// Makes the bundled fonts usable by the app's own views, such as the
+    /// preview in Themes. The terminal page loads the same files by itself.
+    /// Returns false when a font file is missing from the bundle.
+    @discardableResult
+    static func registerBundledFonts(in bundle: Bundle = .main) -> Bool {
+        let urls = bundled.flatMap(\.files).map { bundle.url(forResource: $0, withExtension: nil) }
+        for url in urls.compactMap({ $0 }) {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        return !urls.contains(nil)
+    }
+
     static var installedFixedPitchFamilies: [String] {
         let manager = NSFontManager.shared
         return manager.availableFontFamilies.filter { family in

@@ -91,6 +91,20 @@ enum TerminalBackgroundMode: String, CaseIterable, Identifiable {
 enum TerminalFont {
     static let defaultFamily = "Menlo"
 
+    /// A font that ships inside the app, so it is offered even when it is
+    /// not installed on the Mac. Each one sits next to its license file.
+    struct Bundled: Equatable {
+        let family: String
+        let files: [String]
+    }
+
+    static let bundled = [
+        Bundled(family: "Monaspace Neon Var", files: ["MonaspaceNeonVar.ttf"]),
+        // Stands in for Comic Sans, which is not fixed-width and spreads its
+        // letters across the terminal grid.
+        Bundled(family: "Comic Mono", files: ["ComicMono.ttf", "ComicMono-Bold.ttf"]),
+    ]
+
     private static let fallbacks = ["Menlo", "Monaco", "Courier New"]
     private static let genericFamily = "monospace"
 
@@ -101,9 +115,11 @@ enum TerminalFont {
         return (names.map(quoted) + [genericFamily]).joined(separator: ", ")
     }
 
-    /// What the font picker lists: the default always, no duplicates, sorted.
+    /// What the font picker lists: the default and the bundled fonts always,
+    /// no duplicates, sorted.
     static func families(installed: [String]) -> [String] {
-        Set(installed + [defaultFamily]).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        Set(installed + [defaultFamily] + bundled.map(\.family))
+            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
     private static func quoted(_ name: String) -> String {

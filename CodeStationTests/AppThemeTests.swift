@@ -224,8 +224,49 @@ final class AppThemeTests: XCTestCase {
         XCTAssertTrue(TerminalFont.cssFontFamily("My \"Mono\" \\ Font").hasPrefix("\"My \\\"Mono\\\" \\\\ Font\", "))
     }
 
-    func testFontFamiliesAreSortedUniqueAndIncludeTheDefault() {
-        XCTAssertEqual(TerminalFont.families(installed: ["PT Mono", "andale Mono", "PT Mono"]), ["andale Mono", "Menlo", "PT Mono"])
+    func testFontFamiliesAreSortedUniqueAndIncludeTheBuiltInOnes() {
+        XCTAssertEqual(
+            TerminalFont.families(installed: ["PT Mono", "andale Mono", "PT Mono", "Menlo"]),
+            ["andale Mono", "Comic Mono", "Menlo", "Monaspace Neon Var", "PT Mono"]
+        )
+    }
+
+    func testBundledFontsShipWithTheirLicenses() {
+        let bundle = Bundle(for: AppViewModel.self)
+        for file in TerminalFont.bundled.flatMap(\.files) {
+            XCTAssertNotNil(bundle.url(forResource: file, withExtension: nil), file)
+        }
+        XCTAssertNotNil(bundle.url(forResource: "MonaspaceNeon-LICENSE", withExtension: "txt"))
+        XCTAssertNotNil(bundle.url(forResource: "ComicMono-LICENSE", withExtension: "txt"))
+    }
+
+    func testBundledFontsAreRegisteredUnderTheirFamilyNames() {
+        XCTAssertTrue(TerminalFont.registerBundledFonts(in: Bundle(for: AppViewModel.self)))
+        for font in TerminalFont.bundled {
+            XCTAssertNotNil(NSFontManager.shared.availableMembers(ofFontFamily: font.family), font.family)
+        }
+    }
+
+    func testBundledFontsAreFixedWidth() {
+        TerminalFont.registerBundledFonts(in: Bundle(for: AppViewModel.self))
+        for font in TerminalFont.bundled {
+            XCTAssertEqual(NSFont(name: font.family, size: 12)?.isFixedPitch, true, font.family)
+        }
+    }
+
+    func testMissingBundledFontsAreReported() {
+        XCTAssertFalse(TerminalFont.registerBundledFonts(in: Bundle(for: AppThemeTests.self)))
+    }
+
+    func testTerminalPageLoadsEveryBundledFontFromItsFile() throws {
+        let url = try XCTUnwrap(Bundle(for: AppViewModel.self).url(forResource: "terminal", withExtension: "html"))
+        let page = try String(contentsOf: url, encoding: .utf8)
+        for font in TerminalFont.bundled {
+            XCTAssertTrue(page.contains("font-family: \"\(font.family)\""), font.family)
+            for file in font.files {
+                XCTAssertTrue(page.contains("url(\"\(file)\")"), file)
+            }
+        }
     }
 
     func testInstalledFixedPitchFamiliesIncludeTheDefault() {
