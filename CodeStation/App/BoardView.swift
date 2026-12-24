@@ -51,7 +51,9 @@ struct BoardView: View {
                 } label: {
                     Image(systemName: Strings.Icons.plus)
                         .font(.system(size: Constants.addButtonFontSize))
+                        .foregroundStyle(.tint)
                 }
+                .buttonStyle(BarButtonStyle())
                 .disabled(!viewModel.canAddSession)
                 .help(Strings.Terminals.addTerminal)
             }
