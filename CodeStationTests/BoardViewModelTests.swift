@@ -330,6 +330,23 @@ final class BoardViewModelTests: XCTestCase {
         XCTAssertEqual(session.gridIndex, 0)
     }
 
+    func testATerminalDroppedOnAnotherSwapsThem() {
+        let vm = makeSUT()
+        let s1 = vm.addSession()!
+        let s2 = vm.addSession()!
+
+        let accepted = vm.viewModel(for: s2).onSessionDropped?(s1.id)
+        XCTAssertEqual(accepted, true)
+        XCTAssertEqual(s1.gridIndex, 1)
+        XCTAssertEqual(s2.gridIndex, 0)
+    }
+
+    func testATerminalDroppedOnItselfIsRefused() {
+        let vm = makeSUT()
+        let session = vm.addSession()!
+        XCTAssertEqual(vm.viewModel(for: session).onSessionDropped?(session.id), false)
+    }
+
     // MARK: - Unseen Notifications
 
     func testHasUnseenNotificationWhenEmpty() {

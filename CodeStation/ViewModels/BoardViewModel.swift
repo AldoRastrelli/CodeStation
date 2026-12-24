@@ -270,6 +270,9 @@ class BoardViewModel {
         sessionVM.onStateChanged = { [weak self] in
             self?.onStateChanged?()
         }
+        sessionVM.onSessionDropped = { [weak self] sourceID in
+            self?.swapSessions(sourceID: sourceID, targetID: session.id) ?? false
+        }
         sessionVM.onNotificationFired = { [weak self, weak sessionVM] in
             guard let self else { return }
             // The user is actively viewing this terminal when the app is frontmost,

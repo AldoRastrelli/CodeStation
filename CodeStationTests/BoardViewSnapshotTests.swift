@@ -91,6 +91,44 @@ final class BoardViewSnapshotTests: XCTestCase {
         window.orderOut(nil)
     }
 
+    // MARK: - Where a dragged terminal can be dropped
+
+    // AppKit offers a drag to the view under the pointer, then to its superviews.
+    private func dragDestination(under view: NSView, in hosting: NSView) -> NSView? {
+        let center = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        guard let container = hosting.superview else { return nil }
+        var candidate = hosting.hitTest(container.convert(center, from: nil))
+        while let current = candidate, current.registeredDraggedTypes.isEmpty {
+            candidate = current.superview
+        }
+        return candidate
+    }
+
+    private func dropDestinationTypes(in view: NSView) -> [[NSPasteboard.PasteboardType]] {
+        let own = view is TerminalWebView || view.registeredDraggedTypes.isEmpty ? [] : [view.registeredDraggedTypes]
+        return own + view.subviews.flatMap(dropDestinationTypes)
+    }
+
+    func testATerminalDroppedOnAnotherTerminalsBodyIsTaken() throws {
+        let board = BoardViewModel()
+        for _ in 0..<4 { board.addSession() }
+        let sessions = board.sessions.sorted { $0.gridIndex < $1.gridIndex }
+        let (hosting, window) = hostInWindow(TerminalGridView(viewModel: board))
+        defer { window.orderOut(nil) }
+
+        let target = try XCTUnwrap(board.viewModel(for: sessions[1]).webView as? TerminalWebView)
+        XCTAssertTrue(dragDestination(under: target, in: hosting) === target)
+
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("codestation-tests-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString(sessions[0].id.uuidString, forType: .string)
+        XCTAssertEqual(target.sessionDragOperation(for: pasteboard), .move)
+        XCTAssertTrue(target.acceptSessionDrop(from: pasteboard))
+        XCTAssertEqual(sessions[0].gridIndex, 1)
+        XCTAssertEqual(sessions[1].gridIndex, 0)
+    }
+
     // MARK: - Swapping terminals moves their web views
 
     private func hostInWindow<V: View>(_ root: V) -> (NSHostingView<V>, NSWindow) {

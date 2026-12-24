@@ -51,6 +51,74 @@ final class TerminalWebViewTests: XCTestCase {
         XCTAssertTrue(webView is WKWebView)
     }
 
+    // MARK: - Dropping a dragged terminal
+
+    private func makePasteboard(string: String?) -> NSPasteboard {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("codestation-tests-\(UUID().uuidString)"))
+        pasteboard.clearContents()
+        if let string {
+            pasteboard.setString(string, forType: .string)
+        }
+        addTeardownBlock { pasteboard.releaseGlobally() }
+        return pasteboard
+    }
+
+    func testRegistersOnlyForTheSessionDragType() {
+        XCTAssertEqual(makeWebView().registeredDraggedTypes, [.string])
+    }
+
+    func testWebKitCannotChangeTheRegisteredTypes() {
+        let webView = makeWebView()
+        webView.registerForDraggedTypes([.fileURL, .URL])
+        XCTAssertEqual(webView.registeredDraggedTypes, [.string])
+        webView.unregisterDraggedTypes()
+        XCTAssertEqual(webView.registeredDraggedTypes, [.string])
+    }
+
+    func testDraggedSessionIDReadsAUUIDString() {
+        let sessionID = UUID()
+        XCTAssertEqual(TerminalWebView.draggedSessionID(on: makePasteboard(string: sessionID.uuidString)), sessionID)
+    }
+
+    func testDraggedSessionIDIgnoresOtherText() {
+        XCTAssertNil(TerminalWebView.draggedSessionID(on: makePasteboard(string: "ls -la")))
+        XCTAssertNil(TerminalWebView.draggedSessionID(on: makePasteboard(string: nil)))
+    }
+
+    func testOffersToMoveADraggedSession() {
+        let webView = makeWebView()
+        webView.onSessionDropped = { _ in true }
+        XCTAssertEqual(webView.sessionDragOperation(for: makePasteboard(string: UUID().uuidString)), .move)
+    }
+
+    func testOffersNothingWhileNobodyHandlesTheDrop() {
+        let webView = makeWebView()
+        XCTAssertEqual(webView.sessionDragOperation(for: makePasteboard(string: UUID().uuidString)), [])
+    }
+
+    func testOffersNothingForADragWithoutText() {
+        let webView = makeWebView()
+        webView.onSessionDropped = { _ in true }
+        XCTAssertEqual(webView.sessionDragOperation(for: makePasteboard(string: nil)), [])
+    }
+
+    func testAcceptingADropHandsOverTheDraggedSession() {
+        let webView = makeWebView()
+        let sessionID = UUID()
+        var received: [UUID] = []
+        webView.onSessionDropped = { received.append($0); return true }
+
+        XCTAssertTrue(webView.acceptSessionDrop(from: makePasteboard(string: sessionID.uuidString)))
+        XCTAssertEqual(received, [sessionID])
+    }
+
+    func testAcceptingADropReportsARefusal() {
+        let webView = makeWebView()
+        webView.onSessionDropped = { _ in false }
+        XCTAssertFalse(webView.acceptSessionDrop(from: makePasteboard(string: UUID().uuidString)))
+        XCTAssertFalse(webView.acceptSessionDrop(from: makePasteboard(string: "ls -la")))
+    }
+
     // MARK: - performKeyEquivalent with non-arrow keys
 
     func testPerformKeyEquivalentWithNonArrowKeyDoesNotCrash() {

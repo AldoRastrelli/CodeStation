@@ -7,13 +7,19 @@ import AppKit
 /// line/document boundary) and handles them internally, so they never reach the
 /// macOS menu bar. Overriding performKeyEquivalent lets the menu take priority.
 ///
-/// Also opts out of NSView drag-type registration so that terminal-reorder drags
-/// started on a sibling terminal header propagate up to the enclosing SwiftUI
-/// .dropDestination instead of being swallowed by WKWebView.
+/// It is also the drop target for a terminal dragged by its header. AppKit
+/// offers a drag to the view under the pointer and then to its superviews.
+/// SwiftUI's drop destinations are sibling views below the web view, so over
+/// the terminal itself nothing else can take the drop.
 class TerminalWebView: WKWebView {
+    static let sessionDragTypes: [NSPasteboard.PasteboardType] = [.string]
+
+    var onSessionDropped: ((UUID) -> Bool)?
+
     override init(frame frameRect: CGRect, configuration: WKWebViewConfiguration) {
         super.init(frame: frameRect, configuration: configuration)
-        unregisterDraggedTypes()
+        super.unregisterDraggedTypes()
+        super.registerForDraggedTypes(Self.sessionDragTypes)
     }
 
     @available(*, unavailable)
@@ -21,9 +27,48 @@ class TerminalWebView: WKWebView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {
-        // No-op: SwiftUI parents own drag-and-drop for terminal reordering.
+    // WebKit registers the page for files, links and text. A terminal takes
+    // none of those, only another terminal.
+    override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {}
+
+    override func unregisterDraggedTypes() {}
+
+    static func draggedSessionID(on pasteboard: NSPasteboard) -> UUID? {
+        pasteboard.string(forType: .string).flatMap { UUID(uuidString: $0) }
     }
+
+    // SwiftUI provides the dragged text lazily, so it is only read on the
+    // drop and not on every pointer move.
+    func sessionDragOperation(for pasteboard: NSPasteboard) -> NSDragOperation {
+        onSessionDropped != nil && pasteboard.availableType(from: Self.sessionDragTypes) != nil ? .move : []
+    }
+
+    func acceptSessionDrop(from pasteboard: NSPasteboard) -> Bool {
+        guard let sourceID = Self.draggedSessionID(on: pasteboard) else { return false }
+        return onSessionDropped?(sourceID) ?? false
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        sessionDragOperation(for: sender.draggingPasteboard)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        sessionDragOperation(for: sender.draggingPasteboard)
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {}
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        sessionDragOperation(for: sender.draggingPasteboard) != []
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        acceptSessionDrop(from: sender.draggingPasteboard)
+    }
+
+    override func concludeDragOperation(_ sender: NSDraggingInfo?) {}
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {}
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
