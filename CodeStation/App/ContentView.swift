@@ -45,6 +45,19 @@ struct ContentView: View {
             }
     }
 
+    private var settingsButton: some View {
+        Button {
+            SettingsWindowController.show(viewModel: viewModel)
+        } label: {
+            Label(Strings.Settings.windowTitle, systemImage: Strings.Icons.account)
+                .labelStyle(.titleAndIcon)
+                .fontWeight(.semibold)
+                .foregroundStyle(viewModel.themeAppearance.accentColor)
+        }
+        .buttonStyle(BarButtonStyle())
+        .help(Strings.Settings.windowTitle)
+    }
+
     @ViewBuilder
     private var detail: some View {
         if viewModel.environments.isEmpty {
@@ -97,16 +110,13 @@ struct ContentView: View {
                 }
         }
         .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Button {
-                    SettingsWindowController.show(viewModel: viewModel)
-                } label: {
-                    Label(Strings.Settings.windowTitle, systemImage: Strings.Icons.account)
-                        .labelStyle(.titleAndIcon)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(appearance.accentColor)
-                }
-                .help(Strings.Settings.windowTitle)
+            // macOS 26 and later wrap each toolbar item in glass, which would
+            // draw a second pill around the gray one.
+            if #available(macOS 26.0, *) {
+                ToolbarItem(placement: .automatic) { settingsButton }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .automatic) { settingsButton }
             }
         }
         .frame(minWidth: Constants.minWindowWidth, minHeight: Constants.minWindowHeight)
