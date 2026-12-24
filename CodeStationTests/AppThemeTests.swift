@@ -104,7 +104,7 @@ final class AppThemeTests: XCTestCase {
     // MARK: - Terminal background
 
     func testTerminalBackgroundLabels() {
-        XCTAssertEqual(TerminalBackgroundMode.allCases.map(\.label), ["Light", "Dark", "Use theme's"])
+        XCTAssertEqual(TerminalBackgroundMode.allCases.map(\.label), ["Light", "Dark", "Use theme's", "Custom"])
     }
 
     func testLightAndDarkModesIgnoreTheTheme() {
@@ -157,5 +157,78 @@ final class AppThemeTests: XCTestCase {
     func testTerminalPageCanBeRecolored() throws {
         let url = try XCTUnwrap(Bundle(for: AppViewModel.self).url(forResource: "terminal", withExtension: "html"))
         XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("window.setTheme = function"))
+    }
+
+    func testTerminalPageCanChangeItsFont() throws {
+        let url = try XCTUnwrap(Bundle(for: AppViewModel.self).url(forResource: "terminal", withExtension: "html"))
+        XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("window.setFontFamily = function"))
+    }
+
+    // MARK: - Custom terminal colors
+
+    func testCustomDarkBackgroundGetsLightTextAndTheDarkColors() {
+        let palette = TerminalPalette.palette(mode: .custom, theme: AppTheme.light[0], customBackground: "#102A43")
+        XCTAssertEqual(palette.background, "#102A43")
+        XCTAssertEqual(palette.foreground, TerminalPalette.dark.foreground)
+        XCTAssertEqual(palette.ansi, TerminalPalette.dark.ansi)
+        XCTAssertEqual(palette.selectionBackground, TerminalPalette.dark.selectionBackground)
+    }
+
+    func testCustomLightBackgroundGetsDarkTextAndTheLightColors() {
+        let palette = TerminalPalette.palette(mode: .custom, theme: AppTheme.dark[0], customBackground: "#FFF4D6")
+        XCTAssertEqual(palette.background, "#FFF4D6")
+        XCTAssertEqual(palette.foreground, TerminalPalette.light.foreground)
+        XCTAssertEqual(palette.ansi, TerminalPalette.light.ansi)
+    }
+
+    func testCustomWithoutAColorFallsBackToDark() {
+        XCTAssertEqual(TerminalPalette.palette(mode: .custom, theme: AppTheme.light[0]), .dark)
+    }
+
+    func testCustomBackgroundIsIgnoredInTheOtherModes() {
+        XCTAssertEqual(TerminalPalette.palette(mode: .light, theme: AppTheme.dark[0], customBackground: "#102A43"), .light)
+    }
+
+    func testTextColorReplacesTheForegroundInEveryMode() {
+        for mode in TerminalBackgroundMode.allCases {
+            let plain = TerminalPalette.palette(mode: mode, theme: AppTheme.dark[1], customBackground: "#102A43")
+            let colored = TerminalPalette.palette(mode: mode, theme: AppTheme.dark[1], customBackground: "#102A43", textColor: "#FFD166")
+            XCTAssertEqual(colored.foreground, "#FFD166", "\(mode)")
+            XCTAssertEqual(colored.background, plain.background, "\(mode)")
+            XCTAssertEqual(colored.ansi, plain.ansi, "\(mode)")
+        }
+    }
+
+    func testTextColorAlsoColorsTheCursor() throws {
+        let palette = TerminalPalette.palette(mode: .dark, theme: AppTheme.dark[0], textColor: "#FFD166")
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(palette.javaScriptObject.utf8)) as? [String: String])
+        XCTAssertEqual(object["foreground"], "#FFD166")
+        XCTAssertEqual(object["cursor"], "#FFD166")
+    }
+
+    // MARK: - Terminal font
+
+    func testDefaultFontListIsTheFallbacks() {
+        XCTAssertEqual(TerminalFont.cssFontFamily(nil), "\"Menlo\", \"Monaco\", \"Courier New\", monospace")
+    }
+
+    func testPickedFontComesFirstAndKeepsTheFallbacks() {
+        XCTAssertEqual(TerminalFont.cssFontFamily("PT Mono"), "\"PT Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace")
+    }
+
+    func testPickedFallbackIsNotListedTwice() {
+        XCTAssertEqual(TerminalFont.cssFontFamily("Monaco"), "\"Monaco\", \"Menlo\", \"Courier New\", monospace")
+    }
+
+    func testFontNameQuotesAreEscaped() {
+        XCTAssertTrue(TerminalFont.cssFontFamily("My \"Mono\" \\ Font").hasPrefix("\"My \\\"Mono\\\" \\\\ Font\", "))
+    }
+
+    func testFontFamiliesAreSortedUniqueAndIncludeTheDefault() {
+        XCTAssertEqual(TerminalFont.families(installed: ["PT Mono", "andale Mono", "PT Mono"]), ["andale Mono", "Menlo", "PT Mono"])
+    }
+
+    func testInstalledFixedPitchFamiliesIncludeTheDefault() {
+        XCTAssertTrue(TerminalFont.installedFixedPitchFamilies.contains(TerminalFont.defaultFamily))
     }
 }

@@ -73,6 +73,7 @@ enum TerminalBackgroundMode: String, CaseIterable, Identifiable {
     case light
     case dark
     case theme
+    case custom
 
     var id: String { rawValue }
 
@@ -81,12 +82,42 @@ enum TerminalBackgroundMode: String, CaseIterable, Identifiable {
         case .light: return Strings.Themes.terminalLight
         case .dark: return Strings.Themes.terminalDark
         case .theme: return Strings.Themes.terminalUseTheme
+        case .custom: return Strings.Themes.terminalCustom
         }
+    }
+}
+
+/// The font xterm.js draws with, as a CSS font-family list.
+enum TerminalFont {
+    static let defaultFamily = "Menlo"
+
+    private static let fallbacks = ["Menlo", "Monaco", "Courier New"]
+    private static let genericFamily = "monospace"
+
+    /// The picked family first, then the fallbacks for glyphs it lacks.
+    static func cssFontFamily(_ family: String?) -> String {
+        let picked = family.map { [$0] } ?? []
+        let names = picked + fallbacks.filter { $0 != family }
+        return (names.map(quoted) + [genericFamily]).joined(separator: ", ")
+    }
+
+    /// What the font picker lists: the default always, no duplicates, sorted.
+    static func families(installed: [String]) -> [String] {
+        Set(installed + [defaultFamily]).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private static func quoted(_ name: String) -> String {
+        let escaped = name
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        return "\"\(escaped)\""
     }
 }
 
 /// The colors handed to xterm.js. Keys match xterm's ITheme.
 struct TerminalPalette: Equatable {
+    static let recentColorsLimit = 5
+
     let background: String
     let foreground: String
     let selectionBackground: String
@@ -106,7 +137,24 @@ struct TerminalPalette: Equatable {
         ansi: lightANSI
     )
 
-    static func palette(mode: TerminalBackgroundMode, theme: AppTheme) -> TerminalPalette {
+    /// `textColor` replaces the text color of whichever background is in use.
+    static func palette(
+        mode: TerminalBackgroundMode,
+        theme: AppTheme,
+        customBackground: String? = nil,
+        textColor: String? = nil
+    ) -> TerminalPalette {
+        let base = background(mode: mode, theme: theme, customBackground: customBackground)
+        guard let textColor else { return base }
+        return TerminalPalette(
+            background: base.background,
+            foreground: textColor,
+            selectionBackground: base.selectionBackground,
+            ansi: base.ansi
+        )
+    }
+
+    private static func background(mode: TerminalBackgroundMode, theme: AppTheme, customBackground: String?) -> TerminalPalette {
         switch mode {
         case .light:
             return light
@@ -118,6 +166,15 @@ struct TerminalPalette: Equatable {
                 foreground: theme.terminalForeground,
                 selectionBackground: theme.isDark ? darkSelection : lightSelection,
                 ansi: theme.isDark ? darkANSI : lightANSI
+            )
+        case .custom:
+            guard let customBackground else { return dark }
+            let isDark = AppColors.isDark(hex: customBackground)
+            return TerminalPalette(
+                background: customBackground,
+                foreground: isDark ? dark.foreground : light.foreground,
+                selectionBackground: isDark ? darkSelection : lightSelection,
+                ansi: isDark ? darkANSI : lightANSI
             )
         }
     }

@@ -16,6 +16,20 @@ struct ThemeAppearance: Equatable {
     var colorScheme: ColorScheme { theme.isDark ? .dark : .light }
 }
 
+extension TerminalFont {
+    static var installedFixedPitchFamilies: [String] {
+        let manager = NSFontManager.shared
+        return manager.availableFontFamilies.filter { family in
+            manager.font(withFamily: family, traits: [], weight: Constants.regularWeight, size: Constants.probeSize)?.isFixedPitch == true
+        }
+    }
+
+    private enum Constants {
+        static let regularWeight = 5
+        static let probeSize: CGFloat = 12
+    }
+}
+
 private struct ThemeAppearanceKey: EnvironmentKey {
     static let defaultValue = ThemeAppearance(theme: AppTheme.dark[0], barStyle: .solid)
 }

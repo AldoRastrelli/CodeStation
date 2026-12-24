@@ -98,6 +98,12 @@ window.setFontSize = function(size) {
     fitIfVisible();
 };
 
+// Called by Swift: change the font, given as a CSS font-family list
+window.setFontFamily = function(family) {
+    term.options.fontFamily = family;
+    fitIfVisible();
+};
+
 // Called by Swift: recolor the terminal and the page behind it
 window.setTheme = function(theme) {
     term.options.theme = theme;
