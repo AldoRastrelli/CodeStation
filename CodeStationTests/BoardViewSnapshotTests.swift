@@ -129,6 +129,39 @@ final class BoardViewSnapshotTests: XCTestCase {
         XCTAssertEqual(sessions[1].gridIndex, 0)
     }
 
+    func testTerminalsInASingleRowAreDropTargets() throws {
+        let board = BoardViewModel()
+        for _ in 0..<3 { board.addSession() }
+        let sessions = board.sessions.sorted { $0.gridIndex < $1.gridIndex }
+        let (hosting, window) = hostInWindow(TerminalGridView(viewModel: board))
+        defer { window.orderOut(nil) }
+
+        XCTAssertEqual(dropDestinationTypes(in: hosting).count, 3, "one header drop destination per terminal")
+        let target = try XCTUnwrap(board.viewModel(for: sessions[2]).webView as? TerminalWebView)
+        XCTAssertTrue(dragDestination(under: target, in: hosting) === target)
+    }
+
+    func testSwappingTerminalsInASingleRowMovesTheirWebViews() {
+        let board = BoardViewModel()
+        for _ in 0..<3 { board.addSession() }
+        let sessions = board.sessions.sorted { $0.gridIndex < $1.gridIndex }
+        let (hosting, window) = hostInWindow(TerminalGridView(viewModel: board))
+        defer { window.orderOut(nil) }
+
+        let firstFrame = frame(of: board.viewModel(for: sessions[0]).webView, in: hosting)
+        let lastFrame = frame(of: board.viewModel(for: sessions[2]).webView, in: hosting)
+        XCTAssertNotNil(firstFrame)
+        XCTAssertNotNil(lastFrame)
+        XCTAssertNotEqual(firstFrame, lastFrame)
+
+        XCTAssertEqual(board.viewModel(for: sessions[2]).onSessionDropped?(sessions[0].id), true)
+        RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+        hosting.layoutSubtreeIfNeeded()
+
+        XCTAssertEqual(frame(of: board.viewModel(for: sessions[0]).webView, in: hosting), lastFrame)
+        XCTAssertEqual(frame(of: board.viewModel(for: sessions[2]).webView, in: hosting), firstFrame)
+    }
+
     // MARK: - Swapping terminals moves their web views
 
     private func hostInWindow<V: View>(_ root: V) -> (NSHostingView<V>, NSWindow) {

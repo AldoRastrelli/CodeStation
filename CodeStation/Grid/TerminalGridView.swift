@@ -55,6 +55,10 @@ struct TerminalGridView: View {
                     onUpdatePromptButton: viewModel.onUpdatePromptButton,
                     onDeletePromptButton: viewModel.onDeletePromptButton,
                     onFocus: { viewModel.focusedSessionID = session.id },
+                    dragSessionID: session.id,
+                    onSessionDropped: { sourceID in
+                        viewModel.swapSessions(sourceID: sourceID, targetID: session.id)
+                    },
                     skipCloseConfirmation: viewModel.getSkipCloseConfirmation?() ?? false,
                     onSkipCloseConfirmationChanged: viewModel.onSkipCloseConfirmationChanged
                 )
