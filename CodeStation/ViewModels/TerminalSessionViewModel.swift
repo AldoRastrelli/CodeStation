@@ -14,6 +14,7 @@ class TerminalSessionViewModel {
     // Strong reference so the WKWebView survives layout changes (e.g. single-row <-> grid).
     var webView: WKWebView?
     var messageHandlerRelay: MessageHandlerRelay?
+    @ObservationIgnored var hosts = TerminalHostStack()
     var fontSize: CGFloat = AppViewModel.defaultFontSize
     var onStateChanged: (() -> Void)?
     var onNotificationFired: (() -> Void)?
