@@ -173,6 +173,27 @@ class AppViewModel {
         account.showsGroup ? .group(account.id) : .ungrouped
     }
 
+    /// Changes whenever a sidebar row appears, disappears or moves.
+    var sidebarLayoutSignature: Int {
+        var hasher = Hasher()
+        for account in sortedAccounts {
+            hasher.combine(account.id)
+            hasher.combine(account.showsGroup)
+            hasher.combine(account.isExpanded)
+        }
+        for folder in sortedFolders {
+            hasher.combine(folder.id)
+            hasher.combine(folder.accountID)
+            hasher.combine(folder.isExpanded)
+        }
+        for environment in sortedEnvironments {
+            hasher.combine(environment.id)
+            hasher.combine(environment.folderID)
+            hasher.combine(environment.accountID)
+        }
+        return hasher.finalize()
+    }
+
     func folders(in section: SidebarSection) -> [Folder] {
         sortedFolders.filter { self.section(for: account(for: $0)) == section }
     }
