@@ -1,6 +1,26 @@
 import Foundation
 import WebKit
 
+/// What a terminal search found: how many matches, and which one is the
+/// current one, counted from 1. No current match when there are too many
+/// to track or none.
+struct TerminalSearchMatches: Equatable {
+    let current: Int?
+    let count: Int
+
+    /// `index` is xterm's zero-based match index, -1 without a current match.
+    init(index: Int, count: Int) {
+        self.count = max(count, 0)
+        self.current = (0..<self.count).contains(index) ? index + 1 : nil
+    }
+
+    var summary: String {
+        guard count > 0 else { return Strings.Search.noResults }
+        guard let current else { return Strings.Search.count(count) }
+        return Strings.Search.position(current, of: count)
+    }
+}
+
 @Observable
 class TerminalSessionViewModel {
     private enum Constants {
@@ -8,6 +28,7 @@ class TerminalSessionViewModel {
         static let idleTimeoutSeconds: TimeInterval = 300
         static let notificationDedupWindow: TimeInterval = 3.0
         static let javaScriptNull = "null"
+        static let searchClearScript = "window.searchClear()"
     }
 
     var session: TerminalSession
@@ -177,6 +198,70 @@ class TerminalSessionViewModel {
 
     func applyTerminalFont() {
         webView?.evaluateJavaScript(terminalFontScript) { _, _ in }
+    }
+
+    // MARK: - Search
+
+    var isSearching = false
+    var searchQuery = ""
+    var searchMatches: TerminalSearchMatches?
+    // Bumped to put the keyboard focus in the search field.
+    var searchFocusRequest = 0
+
+    var searchSummary: String {
+        searchQuery.isEmpty ? "" : (searchMatches?.summary ?? "")
+    }
+
+    /// Nil without a query, since there is nothing to look for.
+    func searchScript(forward: Bool, incremental: Bool) -> String? {
+        guard !searchQuery.isEmpty, let data = try? JSONEncoder().encode(searchQuery) else { return nil }
+        return "window.searchFind(\(String(decoding: data, as: UTF8.self)), \(forward), \(incremental))"
+    }
+
+    func startSearch() {
+        searchFocusRequest += 1
+        guard !isSearching else { return }
+        isSearching = true
+        find(forward: true, incremental: true)
+    }
+
+    // The search field writes its text back unchanged when it takes the
+    // keyboard, and finding the same text again would skip to the next match.
+    func updateSearchQuery(_ query: String) {
+        guard query != searchQuery else { return }
+        searchQuery = query
+        find(forward: true, incremental: true)
+    }
+
+    func findNext() {
+        isSearching = true
+        find(forward: true, incremental: false)
+    }
+
+    func findPrevious() {
+        isSearching = true
+        find(forward: false, incremental: false)
+    }
+
+    func endSearch() {
+        isSearching = false
+        searchMatches = nil
+        webView?.evaluateJavaScript(Constants.searchClearScript) { _, _ in }
+        makeFocused()
+    }
+
+    func recordSearchResults(index: Int, count: Int) {
+        guard isSearching, !searchQuery.isEmpty else { return }
+        searchMatches = TerminalSearchMatches(index: index, count: count)
+    }
+
+    private func find(forward: Bool, incremental: Bool) {
+        guard let script = searchScript(forward: forward, incremental: incremental) else {
+            searchMatches = nil
+            webView?.evaluateJavaScript(Constants.searchClearScript) { _, _ in }
+            return
+        }
+        webView?.evaluateJavaScript(script) { _, _ in }
     }
 
     func setFontSize(_ size: CGFloat) {

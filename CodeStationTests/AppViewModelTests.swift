@@ -47,6 +47,32 @@ final class AppViewModelTests: XCTestCase {
         return (vm, terminalVM)
     }
 
+    func testFindStartsASearchInTheFocusedTerminal() {
+        let (vm, terminalVM) = makeSUTWithFocusedTerminal()
+        XCTAssertTrue(vm.canSearchTerminal)
+
+        vm.findInTerminal()
+
+        XCTAssertTrue(terminalVM.isSearching)
+    }
+
+    func testFindNextAndPreviousReachTheFocusedTerminal() {
+        let (vm, terminalVM) = makeSUTWithFocusedTerminal()
+
+        vm.findNextInTerminal()
+        XCTAssertTrue(terminalVM.isSearching)
+
+        terminalVM.endSearch()
+        vm.findPreviousInTerminal()
+        XCTAssertTrue(terminalVM.isSearching)
+    }
+
+    func testNothingToSearchWithoutATerminal() {
+        let vm = makeSUT()
+        XCTAssertFalse(vm.canSearchTerminal)
+        vm.findInTerminal()
+    }
+
     func testZoomIn() {
         let (vm, terminalVM) = makeSUTWithFocusedTerminal()
         let initial = terminalVM.fontSize

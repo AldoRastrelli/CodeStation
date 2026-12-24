@@ -6,6 +6,7 @@ struct TerminalContainerView: View {
         static let hoverBorderOpacity: Double = 0.5
         static let normalBorderOpacity: Double = 0.3
         static let borderWidth: CGFloat = 1
+        static let searchBarInset: CGFloat = 8
     }
 
     let viewModel: TerminalSessionViewModel
@@ -33,6 +34,12 @@ struct TerminalContainerView: View {
 
             TerminalSessionView(viewModel: viewModel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .topTrailing) {
+                    if viewModel.isSearching {
+                        TerminalSearchBar(viewModel: viewModel)
+                            .padding(Constants.searchBarInset)
+                    }
+                }
         }
         .clipShape(RoundedRectangle(cornerRadius: Constants.cornerRadius))
         .overlay(

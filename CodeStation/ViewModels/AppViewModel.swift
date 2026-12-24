@@ -424,6 +424,22 @@ class AppViewModel {
         focusedTerminalViewModel?.zoomReset()
     }
 
+    var canSearchTerminal: Bool {
+        focusedTerminalViewModel != nil
+    }
+
+    func findInTerminal() {
+        focusedTerminalViewModel?.startSearch()
+    }
+
+    func findNextInTerminal() {
+        focusedTerminalViewModel?.findNext()
+    }
+
+    func findPreviousInTerminal() {
+        focusedTerminalViewModel?.findPrevious()
+    }
+
     private var focusedTerminalViewModel: TerminalSessionViewModel? {
         guard let envID = selectedEnvironmentID,
               let boardVM = boardViewModels[envID] else { return nil }

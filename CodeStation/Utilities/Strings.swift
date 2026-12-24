@@ -145,6 +145,8 @@ enum Strings {
         static let plusCircle = "plus.circle"
         static let plusCircleFill = "plus.circle.fill"
         static let xmark = "xmark"
+        static let magnifyingGlass = "magnifyingglass"
+        static let chevronUp = "chevron.up"
         static let terminal = "terminal"
         static let grid = "square.grid.2x2"
         static let gear = "gearshape"
@@ -212,6 +214,20 @@ enum Strings {
         static let starSectionTitle = "Environment Star Color"
         static let starDescription = "Choose the color used for the star icon on starred environments in the sidebar."
         static let previewName = "Starred environment"
+    }
+
+    // MARK: - Search
+    enum Search {
+        static let findMenu = "Find…"
+        static let findNextMenu = "Find Next"
+        static let findPreviousMenu = "Find Previous"
+        static let placeholder = "Find"
+        static let previous = "Previous match"
+        static let next = "Next match"
+        static let close = "Close search"
+        static let noResults = "No results"
+        static func position(_ current: Int, of count: Int) -> String { "\(current) of \(count)" }
+        static func count(_ count: Int) -> String { count == 1 ? "1 result" : "\(count) results" }
     }
 
     // MARK: - Themes

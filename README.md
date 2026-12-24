@@ -99,6 +99,10 @@ Drag the dividers between terminals to resize them. **Double-click** any divider
 - **Vertical dividers** — double-click to equalize column widths
 - **Horizontal divider** (grid layout) — double-click to reset the 50/50 row split
 
+### Search in a Terminal
+
+Press **⌘ F** to find text in the focused terminal, including what has scrolled off screen. Every match is highlighted and the bar shows which one you are on. **Enter** or **⌘ G** goes to the next match, **⇧ Enter** or **⇧ ⌘ G** to the previous one, and **Esc** closes the search.
+
 ### Settings Backup
 
 Export your entire configuration to a single file from **Accounts and Settings > Backup**, and import it later. A backup captures your environments, terminals (and their layout), folders, accounts, custom prompt buttons, and notification preferences. Use it to move between machines or to preserve your setup across reinstalls and updates.
@@ -111,6 +115,8 @@ Export your entire configuration to a single file from **Accounts and Settings >
 | ⌘ E | New environment |
 | ⌘ W | Close focused terminal |
 | ⌘ 1–8 | Focus terminal by number |
+| ⌘ F | Find text in the focused terminal |
+| ⌘ G / ⇧ ⌘ G | Next / previous match |
 | ⌘ + / − / 0 | Zoom in / out / reset |
 
 ## What's coming up?
