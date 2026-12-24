@@ -116,6 +116,18 @@ struct CodeStationApp: App {
                 .disabled(viewModel.isModalOpen)
             }
 
+            CommandGroup(replacing: .textEditing) {
+                Button(Strings.Search.findMenu) { viewModel.findInTerminal() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .disabled(!viewModel.canSearchTerminal || viewModel.isModalOpen)
+                Button(Strings.Search.findNextMenu) { viewModel.findNextInTerminal() }
+                    .keyboardShortcut("g", modifiers: .command)
+                    .disabled(!viewModel.canSearchTerminal || viewModel.isModalOpen)
+                Button(Strings.Search.findPreviousMenu) { viewModel.findPreviousInTerminal() }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .disabled(!viewModel.canSearchTerminal || viewModel.isModalOpen)
+            }
+
             CommandMenu(Strings.App.viewMenu) {
                 Button(Strings.App.zoomIn) { viewModel.zoomIn() }
                     .keyboardShortcut("+", modifiers: .command)

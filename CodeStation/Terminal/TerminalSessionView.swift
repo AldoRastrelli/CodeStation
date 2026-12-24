@@ -70,19 +70,34 @@ class TerminalWebView: WKWebView {
 
     override func draggingEnded(_ sender: NSDraggingInfo) {}
 
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    /// Shortcuts WebKit would keep for itself (extending the text selection,
+    /// its own find) that belong to the app's menu.
+    static func belongsToMenu(_ event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if flags == [.command, .shift] {
             switch event.specialKey {
             case .leftArrow, .rightArrow, .upArrow, .downArrow:
-                if NSApp.mainMenu?.performKeyEquivalent(with: event) == true {
-                    return true
-                }
+                return true
             default:
                 break
             }
         }
+        let key = event.charactersIgnoringModifiers?.lowercased()
+        let isFind = flags == [.command] && key == Constants.findKey
+        let isFindAgain = (flags == [.command] || flags == [.command, .shift]) && key == Constants.findAgainKey
+        return isFind || isFindAgain
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if Self.belongsToMenu(event), NSApp.mainMenu?.performKeyEquivalent(with: event) == true {
+            return true
+        }
         return super.performKeyEquivalent(with: event)
+    }
+
+    private enum Constants {
+        static let findKey = "f"
+        static let findAgainKey = "g"
     }
 }
 
@@ -190,7 +205,7 @@ struct TerminalSessionView: NSViewRepresentable {
 
         let config = WKWebViewConfiguration()
         let contentController = WKUserContentController()
-        for name in ["input", "resize", "osc7", "ready"] {
+        for name in ["input", "resize", "osc7", "ready", "search"] {
             contentController.add(relay, name: name)
         }
         config.userContentController = contentController
@@ -275,6 +290,13 @@ struct TerminalSessionView: NSViewRepresentable {
             case "osc7":
                 if let raw = message.body as? String {
                     handleOSC7(raw)
+                }
+
+            case "search":
+                if let dict = message.body as? [String: Any],
+                   let index = dict["index"] as? Int,
+                   let count = dict["count"] as? Int {
+                    viewModel?.recordSearchResults(index: index, count: count)
                 }
 
             default:

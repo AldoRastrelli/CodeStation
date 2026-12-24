@@ -12,6 +12,7 @@
 		A10003 /* TerminalSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10003 /* TerminalSessionView.swift */; };
 		A10004 /* TerminalHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10004 /* TerminalHeaderView.swift */; };
 		A10005 /* TerminalContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10005 /* TerminalContainerView.swift */; };
+		A10072 /* TerminalSearchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10072 /* TerminalSearchBar.swift */; };
 		A10006 /* TerminalGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10006 /* TerminalGridView.swift */; };
 		A10007 /* EmptyCellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10007 /* EmptyCellView.swift */; };
 		A10008 /* TerminalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10008 /* TerminalSession.swift */; };
@@ -58,6 +59,7 @@
 		AT0023 /* AccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0023 /* AccountTests.swift */; };
 		AT0029 /* ClaudeAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0029 /* ClaudeAuthTests.swift */; };
 		AT0030 /* StaleRowSweeperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0030 /* StaleRowSweeperTests.swift */; };
+		AT0031 /* TerminalSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0031 /* TerminalSearchTests.swift */; };
 		AT0021 /* SettingsBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0021 /* SettingsBackupTests.swift */; };
 		AT0004 /* NotificationSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0004 /* NotificationSettingsTests.swift */; };
 		AT0005 /* PromptButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BT0005 /* PromptButtonTests.swift */; };
@@ -85,6 +87,7 @@
 		A10062 /* xterm.js in Resources */ = {isa = PBXBuildFile; fileRef = B10062 /* xterm.js */; };
 		A10063 /* xterm.css in Resources */ = {isa = PBXBuildFile; fileRef = B10063 /* xterm.css */; };
 		A10064 /* xterm-addon-fit.js in Resources */ = {isa = PBXBuildFile; fileRef = B10064 /* xterm-addon-fit.js */; };
+		A10073 /* xterm-addon-search.js in Resources */ = {isa = PBXBuildFile; fileRef = B10073 /* xterm-addon-search.js */; };
 		A10065 /* MonaspaceNeonVar.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B10065 /* MonaspaceNeonVar.ttf */; };
 		A10066 /* MonaspaceNeon-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = B10066 /* MonaspaceNeon-LICENSE.txt */; };
 		A10067 /* ComicMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B10067 /* ComicMono.ttf */; };
@@ -111,6 +114,7 @@
 		B10003 /* TerminalSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionView.swift; sourceTree = "<group>"; };
 		B10004 /* TerminalHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalHeaderView.swift; sourceTree = "<group>"; };
 		B10005 /* TerminalContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalContainerView.swift; sourceTree = "<group>"; };
+		B10072 /* TerminalSearchBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSearchBar.swift; sourceTree = "<group>"; };
 		B10006 /* TerminalGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalGridView.swift; sourceTree = "<group>"; };
 		B10007 /* EmptyCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyCellView.swift; sourceTree = "<group>"; };
 		B10008 /* TerminalSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSession.swift; sourceTree = "<group>"; };
@@ -156,6 +160,7 @@
 		BT0023 /* AccountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTests.swift; sourceTree = "<group>"; };
 		BT0029 /* ClaudeAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAuthTests.swift; sourceTree = "<group>"; };
 		BT0030 /* StaleRowSweeperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaleRowSweeperTests.swift; sourceTree = "<group>"; };
+		BT0031 /* TerminalSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSearchTests.swift; sourceTree = "<group>"; };
 		BT0021 /* SettingsBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBackupTests.swift; sourceTree = "<group>"; };
 		BT0004 /* NotificationSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsTests.swift; sourceTree = "<group>"; };
 		BT0005 /* PromptButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptButtonTests.swift; sourceTree = "<group>"; };
@@ -185,6 +190,7 @@
 		B10062 /* xterm.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = xterm.js; sourceTree = "<group>"; };
 		B10063 /* xterm.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = xterm.css; sourceTree = "<group>"; };
 		B10064 /* xterm-addon-fit.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = xterm-addon-fit.js; sourceTree = "<group>"; };
+		B10073 /* xterm-addon-search.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "xterm-addon-search.js"; sourceTree = "<group>"; };
 		B10065 /* MonaspaceNeonVar.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = MonaspaceNeonVar.ttf; sourceTree = "<group>"; };
 		B10066 /* MonaspaceNeon-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MonaspaceNeon-LICENSE.txt"; sourceTree = "<group>"; };
 		B10067 /* ComicMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ComicMono.ttf; sourceTree = "<group>"; };
@@ -258,6 +264,7 @@
 				B10003 /* TerminalSessionView.swift */,
 				B10004 /* TerminalHeaderView.swift */,
 				B10005 /* TerminalContainerView.swift */,
+				B10072 /* TerminalSearchBar.swift */,
 				B10060 /* TerminalPTY.swift */,
 			);
 			path = Terminal;
@@ -321,6 +328,7 @@
 				B10062 /* xterm.js */,
 				B10063 /* xterm.css */,
 				B10064 /* xterm-addon-fit.js */,
+				B10073 /* xterm-addon-search.js */,
 				B10065 /* MonaspaceNeonVar.ttf */,
 				B10066 /* MonaspaceNeon-LICENSE.txt */,
 				B10067 /* ComicMono.ttf */,
@@ -370,6 +378,7 @@
 				BT0023 /* AccountTests.swift */,
 				BT0029 /* ClaudeAuthTests.swift */,
 				BT0030 /* StaleRowSweeperTests.swift */,
+				BT0031 /* TerminalSearchTests.swift */,
 				BT0021 /* SettingsBackupTests.swift */,
 				BT0004 /* NotificationSettingsTests.swift */,
 				BT0005 /* PromptButtonTests.swift */,
@@ -495,6 +504,7 @@
 				A10062 /* xterm.js in Resources */,
 				A10063 /* xterm.css in Resources */,
 				A10064 /* xterm-addon-fit.js in Resources */,
+				A10073 /* xterm-addon-search.js in Resources */,
 				A10065 /* MonaspaceNeonVar.ttf in Resources */,
 				A10066 /* MonaspaceNeon-LICENSE.txt in Resources */,
 				A10067 /* ComicMono.ttf in Resources */,
@@ -517,6 +527,7 @@
 				A10003 /* TerminalSessionView.swift in Sources */,
 				A10004 /* TerminalHeaderView.swift in Sources */,
 				A10005 /* TerminalContainerView.swift in Sources */,
+				A10072 /* TerminalSearchBar.swift in Sources */,
 				A10006 /* TerminalGridView.swift in Sources */,
 				A10007 /* EmptyCellView.swift in Sources */,
 				A10008 /* TerminalSession.swift in Sources */,
@@ -563,6 +574,7 @@
 				AT0023 /* AccountTests.swift in Sources */,
 				AT0029 /* ClaudeAuthTests.swift in Sources */,
 				AT0030 /* StaleRowSweeperTests.swift in Sources */,
+				AT0031 /* TerminalSearchTests.swift in Sources */,
 				AT0021 /* SettingsBackupTests.swift in Sources */,
 				AT0004 /* NotificationSettingsTests.swift in Sources */,
 				AT0005 /* PromptButtonTests.swift in Sources */,

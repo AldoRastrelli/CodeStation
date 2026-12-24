@@ -464,6 +464,8 @@ struct SettingsWindowView: View {
                     ("⌘ N", "New terminal (or new environment if environment is full)"),
                     ("⌘ W", "Close focused terminal"),
                     ("⌘ 1–8", "Focus terminal by number"),
+                    ("⌘ F", "Find text in the focused terminal"),
+                    ("⌘ G", "Next match (⇧ ⌘ G for the previous one)"),
                 ])
 
                 shortcutSection("Environments", shortcuts: [
