@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <style>
+@font-face { font-family: "Monaspace Neon Var"; src: url("MonaspaceNeonVar.ttf"); font-weight: 200 800; }
+@font-face { font-family: "Comic Mono"; src: url("ComicMono.ttf"); font-weight: normal; }
+@font-face { font-family: "Comic Mono"; src: url("ComicMono-Bold.ttf"); font-weight: bold; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; background: #1e1e24; overflow: hidden; }
 #terminal { width: 100%; height: 100%; }
@@ -100,8 +103,12 @@ window.setFontSize = function(size) {
 
 // Called by Swift: change the font, given as a CSS font-family list
 window.setFontFamily = function(family) {
-    term.options.fontFamily = family;
-    fitIfVisible();
+    var apply = function() {
+        term.options.fontFamily = family;
+        fitIfVisible();
+    };
+    // A font that ships as a file is measured wrong until it has loaded.
+    document.fonts.load(term.options.fontSize + 'px ' + family).then(apply, apply);
 };
 
 // Called by Swift: recolor the terminal and the page behind it

@@ -58,7 +58,7 @@ Pick one of 10 themes in **Accounts and Settings > Themes**: 5 light (Paper, San
 - **Top bar and sidebar**: *Liquid glass* (see-through: what is behind the window shows through the theme color) or *Solid*. The opacity slider goes from 10% to 100%: at 100% it switches to *Solid*, below that to *Liquid glass*. Picking *Liquid glass* returns to the last opacity you used, 40% the first time. On macOS 26 and later the sidebar is the system's own glass, so what is behind it shows blurred.
 - **Terminal background**: *Light*, *Dark*, *Use theme's*, or *Custom* with a color of your own.
 - **Text color**: pick any color for the terminal text, or *Automatic* to go back to the one that fits the background.
-- **Terminal font**: any fixed-width font installed on the Mac.
+- **Terminal font**: any fixed-width font installed on the Mac, plus two that ship with the app: Monaspace Neon and Comic Mono.
 - **Recent colors**: the last 5 colors you used. Click one to use it as background or as text color.
 
 A preview under the options shows the result, and open terminals change as you pick.
