@@ -43,7 +43,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 struct SettingsWindowView: View {
     private enum Constants {
         static let sidebarWidth: CGFloat = 180
-        static let contentMinWidth: CGFloat = 400
+        static let contentMinWidth: CGFloat = 480
         static let windowHeight: CGFloat = 400
         static let contentPadding: CGFloat = 24
         static let colorDotSize: CGFloat = 12
